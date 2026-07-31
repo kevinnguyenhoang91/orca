@@ -16,34 +16,45 @@ export async function findOpenPRByHeadBase(args: {
 }): Promise<{ number: number; url: string } | null> {
   const localGitOptions = getHostedReviewLocalGitOptions(args.options)
   const context = githubRepoContext(args.repoPath, args.connectionId, localGitOptions)
-  const { stdout } = await ghExecFileAsync(
-    [
-      'pr',
-      'list',
-      '--repo',
-      `${args.repo.owner}/${args.repo.repo}`,
-      '--head',
-      args.head,
-      '--base',
-      args.base,
-      '--state',
-      'open',
-      '--limit',
-      '2',
-      '--json',
-      'number,url'
-    ],
-    {
-      ...ghRepoExecOptions(context),
-      ...(args.connectionId ? {} : localGitOptions),
-      ...githubHostExecOptions(args.repo)
-    }
-  )
-  const list = JSON.parse(stdout) as { number?: number; url?: string }[]
-  if (list.length !== 1 || !list[0]?.number || !list[0]?.url) {
+  const forkHead = args.head.includes(':')
+  const command = forkHead
+    ? [
+        'api',
+        `repos/${args.repo.owner}/${args.repo.repo}/pulls?head=${encodeURIComponent(args.head)}&base=${encodeURIComponent(args.base)}&state=open&per_page=2`
+      ]
+    : [
+        'pr',
+        'list',
+        '--repo',
+        `${args.repo.owner}/${args.repo.repo}`,
+        '--head',
+        args.head,
+        '--base',
+        args.base,
+        '--state',
+        'open',
+        '--limit',
+        '2',
+        '--json',
+        'number,url'
+      ]
+  const { stdout } = await ghExecFileAsync(command, {
+    ...ghRepoExecOptions(context),
+    ...(args.connectionId ? {} : localGitOptions),
+    ...githubHostExecOptions(args.repo)
+  })
+  const list: unknown = JSON.parse(stdout)
+  if (!Array.isArray(list) || list.length !== 1) {
     return null
   }
-  return { number: list[0].number, url: list[0].url }
+  const pr: unknown = list[0]
+  if (!pr || typeof pr !== 'object' || !('number' in pr)) {
+    return null
+  }
+  const url = forkHead ? 'html_url' in pr && pr.html_url : 'url' in pr && pr.url
+  return typeof pr.number === 'number' && pr.number > 0 && typeof url === 'string'
+    ? { number: pr.number, url }
+    : null
 }
 
 export async function readPullRequestTemplate(

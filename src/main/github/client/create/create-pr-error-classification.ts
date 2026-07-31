@@ -56,11 +56,18 @@ export function parseCreatePRPayload(stdout: string): { number: number; url: str
     return null
   }
   try {
-    const parsed = JSON.parse(trimmed) as { number?: unknown; url?: unknown }
-    const number = Number(parsed.number)
-    const url = typeof parsed.url === 'string' ? parsed.url.trim() : ''
-    if (Number.isInteger(number) && number > 0 && url) {
-      return { number, url }
+    const parsed: unknown = JSON.parse(trimmed)
+    if (parsed && typeof parsed === 'object') {
+      const number = 'number' in parsed ? Number(parsed.number) : Number.NaN
+      const url =
+        'html_url' in parsed && typeof parsed.html_url === 'string'
+          ? parsed.html_url.trim()
+          : 'url' in parsed && typeof parsed.url === 'string'
+            ? parsed.url.trim()
+            : ''
+      if (Number.isInteger(number) && number > 0 && url) {
+        return { number, url }
+      }
     }
   } catch {
     // Fall through to URL parsing for older gh versions without --json support.

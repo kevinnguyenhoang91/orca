@@ -17,7 +17,10 @@ const {
   glabExecFileAsyncMock,
   gitExecFileAsyncMock,
   getUpstreamStatusMock,
-  getEnterpriseGitHubRepoSlugMock
+  getEnterpriseGitHubRepoSlugMock,
+  resolveGitHubPullRequestTargetMock,
+  githubPullRequestTargetHasBaseMock,
+  githubPullRequestTargetDefaultBaseMock
 } = vi.hoisted(() => ({
   createGitHubPullRequestMock: vi.fn(),
   createGitLabMergeRequestMock: vi.fn(),
@@ -35,7 +38,16 @@ const {
   glabExecFileAsyncMock: vi.fn(),
   gitExecFileAsyncMock: vi.fn(),
   getUpstreamStatusMock: vi.fn(),
-  getEnterpriseGitHubRepoSlugMock: vi.fn()
+  getEnterpriseGitHubRepoSlugMock: vi.fn(),
+  resolveGitHubPullRequestTargetMock: vi.fn(),
+  githubPullRequestTargetHasBaseMock: vi.fn(),
+  githubPullRequestTargetDefaultBaseMock: vi.fn()
+}))
+
+vi.mock('../github/client/create/github-pull-request-target', () => ({
+  resolveGitHubPullRequestTarget: resolveGitHubPullRequestTargetMock,
+  githubPullRequestTargetHasBase: githubPullRequestTargetHasBaseMock,
+  githubPullRequestTargetDefaultBase: githubPullRequestTargetDefaultBaseMock
 }))
 
 vi.mock('../github/client', () => ({
@@ -109,7 +121,7 @@ vi.mock('./hosted-review', () => ({
   getHostedReviewForBranch: getHostedReviewForBranchMock
 }))
 
-import { createHostedReview } from './hosted-review-creation'
+import { createHostedReview, getHostedReviewCreationEligibility } from './hosted-review-creation'
 
 import { _resetOriginGitHubApiRepositoryCache } from '../github/github-api-repository'
 
@@ -137,7 +149,10 @@ function resetMocks(): void {
     glabExecFileAsyncMock,
     gitExecFileAsyncMock,
     getUpstreamStatusMock,
-    getEnterpriseGitHubRepoSlugMock
+    getEnterpriseGitHubRepoSlugMock,
+    resolveGitHubPullRequestTargetMock,
+    githubPullRequestTargetHasBaseMock,
+    githubPullRequestTargetDefaultBaseMock
   ]) {
     mock.mockReset()
   }
@@ -210,12 +225,15 @@ function mockGiteaProvider(): void {
   })
 }
 
-describe('createHostedReview', () => {
+describe('hosted review creation', () => {
   beforeEach(() => {
     resetMocks()
 
     mockGitHubProvider()
     getHostedReviewForBranchMock.mockResolvedValue(null)
+    resolveGitHubPullRequestTargetMock.mockImplementation(async (_path, headRepo) => headRepo)
+    githubPullRequestTargetHasBaseMock.mockResolvedValue(true)
+    githubPullRequestTargetDefaultBaseMock.mockResolvedValue(null)
     ghExecFileAsyncMock.mockResolvedValue({ stdout: '', stderr: '' })
     glabExecFileAsyncMock.mockResolvedValue({ stdout: '', stderr: '' })
     getUpstreamStatusMock.mockResolvedValue({
@@ -267,6 +285,25 @@ describe('createHostedReview', () => {
     })
     isAzureDevOpsReviewCreationAuthenticatedMock.mockReturnValue(true)
     isGiteaReviewCreationAuthenticatedMock.mockReturnValue(true)
+  })
+
+  it('selects the upstream default when the origin base is absent upstream', async () => {
+    resolveGitHubPullRequestTargetMock.mockResolvedValue({ owner: 'parent', repo: 'orca' })
+    githubPullRequestTargetHasBaseMock.mockResolvedValue(false)
+    githubPullRequestTargetDefaultBaseMock.mockResolvedValue('develop')
+
+    await expect(
+      getHostedReviewCreationEligibility({
+        repoPath: '/repo',
+        executionHostId: 'local',
+        branch: 'feature',
+        base: 'main',
+        hasUncommittedChanges: false,
+        hasUpstream: true,
+        ahead: 0,
+        behind: 0
+      })
+    ).resolves.toMatchObject({ defaultBaseRef: 'develop' })
   })
 
   it('revalidates ahead commits before creating a GitHub pull request', async () => {

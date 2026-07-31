@@ -9,6 +9,12 @@ import type {
 import { supportsHostedReviewCreation } from '../../shared/hosted-review-creation-providers'
 import { normalizeHostedReviewBaseRef } from '../../shared/hosted-review-refs'
 import { getRepoSlug } from '../github/client'
+import {
+  githubPullRequestTargetDefaultBase,
+  githubPullRequestTargetHasBase,
+  resolveGitHubPullRequestTarget
+} from '../github/client/create/github-pull-request-target'
+import { sameOwnerRepo } from '../github/client/github-exec-scope'
 import { isDefaultGitHubHost } from '../../shared/github/repository-identity-key'
 import { detectHostedReviewProvider, getForgeProviderForRepository } from './forge-provider'
 import { invalidateHostedReviewBranchCache } from './hosted-review-branch-cache'
@@ -106,17 +112,44 @@ export async function getHostedReviewCreationEligibility(
     executionHostId: args.executionHostId,
     ...hostedReviewExecutionContext(args)
   })
+  const connectionId = hostedReviewSshConnectionId(args.executionHostId)
+  const githubRepository =
+    provider === 'github'
+      ? await getRepoSlug(args.repoPath, connectionId, args).catch(() => null)
+      : null
+  const githubTarget = githubRepository
+    ? await resolveGitHubPullRequestTarget(args.repoPath, githubRepository, connectionId, args)
+    : null
+  const crossRepository = Boolean(
+    githubRepository && githubTarget && !sameOwnerRepo(githubRepository, githubTarget)
+  )
   // Why: the base is only a candidate; fall back to repo default so a local-only parent targets a remote-resolvable ref.
   const candidateBase = args.base?.trim() || null
   const candidateBaseOnRemote =
     candidateBase != null &&
-    (await baseRefExistsOnRemote(candidateBase, args.repoPath, args.executionHostId, args))
+    (crossRepository && githubTarget
+      ? await githubPullRequestTargetHasBase(
+          args.repoPath,
+          githubTarget,
+          normalizeHostedReviewBaseRef(candidateBase),
+          connectionId,
+          args
+        ).catch(() => false)
+      : await baseRefExistsOnRemote(candidateBase, args.repoPath, args.executionHostId, args))
   let defaultBaseRef: string | null
   if (candidateBase && candidateBaseOnRemote) {
     defaultBaseRef = candidateBase
   } else {
-    const repoDefaultBaseRef = await getDefaultBaseRef(args.repoPath, args.executionHostId, args)
-    defaultBaseRef = repoDefaultBaseRef ?? candidateBase
+    const repoDefaultBaseRef =
+      crossRepository && githubTarget
+        ? await githubPullRequestTargetDefaultBase(
+            args.repoPath,
+            githubTarget,
+            connectionId,
+            args
+          ).catch(() => null)
+        : await getDefaultBaseRef(args.repoPath, args.executionHostId, args)
+    defaultBaseRef = repoDefaultBaseRef ?? (crossRepository ? null : candidateBase)
   }
   const baseBranch = defaultBaseRef ? normalizeHostedReviewBaseRef(defaultBaseRef) : null
   let review: Awaited<ReturnType<typeof getHostedReviewForBranch>> = null
@@ -150,14 +183,6 @@ export async function getHostedReviewCreationEligibility(
     : lookupFailed
       ? 'unavailable'
       : 'not_found'
-  const githubRepository =
-    provider === 'github'
-      ? await getRepoSlug(
-          args.repoPath,
-          hostedReviewSshConnectionId(args.executionHostId),
-          args
-        ).catch(() => null)
-      : null
   const baseResult = {
     provider,
     review: review ? { number: review.number, url: review.url } : null,
