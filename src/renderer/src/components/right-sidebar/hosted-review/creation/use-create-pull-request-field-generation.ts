@@ -15,7 +15,7 @@ import type { ResolveSourceControlAiResult } from '../../../../../../shared/sour
 import type { SourceControlAiPrCreationDefaults } from '../../../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
 import type { PullRequestFieldRevisions } from '@/store/slices/hosted-review/generation/pull-request-generation-state'
 import type { PullRequestGenerationOptions } from '@/store/slices/hosted-review/generation/pull-request-generation-auto-submit'
-import { normalizeHostedReviewBaseRef as stripBaseRef } from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
+import { pullRequestGenerationDiffBase } from './create-pull-request-base-ref-normalization'
 import type {
   GenerationSeed,
   PullRequestGenerationOutcome,
@@ -28,6 +28,8 @@ type CreatePullRequestFieldGenerationOptions = {
   submitting: boolean
   resolvedPullRequestAi: ResolveSourceControlAiResult | null
   base: string
+  /** Target remote; non-null diffs against `<remote>/<base>`. */
+  baseRemoteName: string | null
   title: string
   body: string
   draft: boolean
@@ -71,6 +73,7 @@ export function useCreatePullRequestFieldGeneration({
   submitting,
   resolvedPullRequestAi,
   base,
+  baseRemoteName,
   title,
   body,
   draft,
@@ -131,7 +134,7 @@ export function useCreatePullRequestFieldGeneration({
           { base, title, body, draft },
           { ...fieldRevisionsRef.current },
           overrides,
-          options
+          { ...options, baseRemoteName }
         )
       }
       if (!target) {
@@ -167,7 +170,7 @@ export function useCreatePullRequestFieldGeneration({
         const result = await generateRuntimePullRequestFields(
           requestContext,
           {
-            base: stripBaseRef(base.trim()),
+            base: pullRequestGenerationDiffBase(base, baseRemoteName),
             title,
             body,
             draft,
@@ -218,6 +221,7 @@ export function useCreatePullRequestFieldGeneration({
     },
     [
       base,
+      baseRemoteName,
       body,
       draft,
       effectiveGenerating,

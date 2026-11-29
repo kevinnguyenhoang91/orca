@@ -12,11 +12,14 @@ import {
   normalizeHostedReviewBaseRef as stripBaseRef,
   normalizeCreateReviewBaseSearchResults
 } from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
+import type { HostedReviewBaseRepository } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 
 type CreatePullRequestBaseRefDiscoveryOptions = {
   open: boolean
   repoId: string
   base: string
+  /** Selected review target; null keeps repo-wide discovery. */
+  baseRepository: HostedReviewBaseRepository | null
   baseQuery: string
   setBase: Dispatch<SetStateAction<string>>
   setBaseResults: Dispatch<SetStateAction<string[]>>
@@ -28,6 +31,7 @@ export function useCreatePullRequestBaseRefDiscovery({
   open,
   repoId,
   base,
+  baseRepository,
   baseQuery,
   setBase,
   setBaseResults,
@@ -38,7 +42,12 @@ export function useCreatePullRequestBaseRefDiscovery({
   const scope = useSourceControlScope()
   // Stamp the repo so an old default cannot suppress stacked-PR lookup after navigation.
   const [repoDefault, setRepoDefault] = useState<{ repoId: string; baseRef: string } | null>(null)
-  const repoDefaultBaseRef = repoDefault?.repoId === repoId ? repoDefault.baseRef : null
+  // origin/HEAD names the fork's default; a selected target knows its own.
+  const targetDefaultBaseRef = stripBaseRef(baseRepository?.defaultBranch?.trim() ?? '') || null
+  const repoDefaultBaseRef =
+    targetDefaultBaseRef ?? (repoDefault?.repoId === repoId ? repoDefault.baseRef : null)
+  const targetRemoteName = baseRepository?.remoteName ?? null
+  const targetWithoutRemote = baseRepository !== null && targetRemoteName === null
   // Refs belong to the repo owner, which may differ from the focused host.
   const repoHostId = useAppStateValue((s) => {
     const repo = findRepoForHost(s.repos, repoId, {
@@ -81,13 +90,23 @@ export function useCreatePullRequestBaseRefDiscovery({
       setBaseSearchError(null)
       return
     }
+    if (targetWithoutRemote) {
+      // No local remote tracks this target: offer its default branch; free text covers the rest.
+      const query = baseQuery.trim().toLowerCase()
+      setBaseResults(
+        targetDefaultBaseRef?.toLowerCase().includes(query) ? [targetDefaultBaseRef] : []
+      )
+      setBaseSearchPending(false)
+      setBaseSearchError(null)
+      return
+    }
     let stale = false
     setBaseSearchPending(true)
     const timer = window.setTimeout(() => {
       void searchRuntimeRepoBaseRefDetails(repoHostId, repoId, baseQuery.trim(), 20)
         .then((results) => {
           if (!stale) {
-            setBaseResults(normalizeCreateReviewBaseSearchResults(results))
+            setBaseResults(normalizeCreateReviewBaseSearchResults(results, targetRemoteName))
             setBaseSearchError(null)
           }
         })
@@ -120,7 +139,10 @@ export function useCreatePullRequestBaseRefDiscovery({
     repoId,
     setBaseResults,
     setBaseSearchError,
-    setBaseSearchPending
+    setBaseSearchPending,
+    targetDefaultBaseRef,
+    targetRemoteName,
+    targetWithoutRemote
   ])
 
   return repoDefaultBaseRef

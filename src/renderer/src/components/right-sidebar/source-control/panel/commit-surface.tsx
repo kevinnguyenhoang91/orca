@@ -62,6 +62,7 @@ export function SourceControlCommitSurface({
     prGenerateError,
     prGenerating,
     prRepoDefaultBaseRef,
+    prBaseRepositoryPicker,
     prStackedCreationSupported,
     prTitle,
     primaryAction,
@@ -96,6 +97,7 @@ export function SourceControlCommitSurface({
         branch={branchName}
         base={prBase}
         repoDefaultBase={prRepoDefaultBaseRef}
+        baseRepositoryPicker={prBaseRepositoryPicker}
         setBase={setPrBase}
         title={prTitle}
         setTitle={setPrTitle}

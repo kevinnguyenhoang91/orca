@@ -16,7 +16,9 @@ const labelVariants = cva('', {
       dialog: 'text-[13px] leading-snug font-normal',
       'dialog-muted': 'text-[13px] leading-snug font-normal text-muted-foreground',
       // Beside a size-4 Checkbox or RadioGroupItem with mt-0.5: a 20px line centres the text on the control.
-      control: 'leading-5'
+      control: 'leading-5',
+      // Compact composer field captions, e.g. a review's base branch and target repository.
+      caption: 'text-[11px] font-medium text-muted-foreground'
     }
   },
   defaultVariants: { variant: 'default' }

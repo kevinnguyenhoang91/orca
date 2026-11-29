@@ -24,6 +24,10 @@ import type { SourceControlPullRequestGeneration } from './use-pull-request-gene
 import type { PullRequestGenerationFields } from '@/store/slices/hosted-review/generation/pull-request-generation-state'
 import { useGenerateBeforeCreatePullRequest } from '../../hosted-review/creation/use-generate-before-create-pull-request'
 import { createdReviewIsForeground } from '../../hosted-review/creation/created-review-foreground'
+import {
+  createReviewBaseRepositoryInput,
+  isCrossRepositoryTarget
+} from '../../hosted-review/creation/create-pull-request-base-repository'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { runWithFinally } from '@/lib/run-with-finally'
 
@@ -43,6 +47,7 @@ export function useSourceControlHostedReviewCreation({
   operationStore,
   prAiGenerationEnabled,
   prBase,
+  prBaseRepositoryTarget,
   prImageUploadPendingRef,
   prBody,
   prDraft,
@@ -56,6 +61,7 @@ export function useSourceControlHostedReviewCreation({
   SourceControlCreateReviewComposer,
   | 'prAiGenerationEnabled'
   | 'prBase'
+  | 'prBaseRepositoryTarget'
   | 'prBody'
   | 'prDraft'
   | 'prFieldRevisions'
@@ -124,7 +130,10 @@ export function useSourceControlHostedReviewCreation({
         return
       }
 
-      if (!base || stripBaseRef(base).toLowerCase() === stripBaseRef(branchName).toLowerCase()) {
+      const sameBranchBlocked =
+        !isCrossRepositoryTarget(prBaseRepositoryTarget) &&
+        stripBaseRef(base).toLowerCase() === stripBaseRef(branchName).toLowerCase()
+      if (!base || sameBranchBlocked) {
         setCreatePrIntentNotice(operationStore, {
           tone: 'destructive',
           message: translate(
@@ -149,6 +158,7 @@ export function useSourceControlHostedReviewCreation({
           repoId: activeRepo.id,
           provider: hostedReviewCreateProvider,
           base,
+          ...createReviewBaseRepositoryInput(prBaseRepositoryTarget),
           head: normalizeHostedReviewHeadRef(branchName),
           title,
           body: fields.body,
@@ -256,6 +266,7 @@ export function useSourceControlHostedReviewCreation({
       hostedReviewCreateCopy.titleLabel,
       hostedReviewCreateProvider,
       prBase,
+      prBaseRepositoryTarget,
       prImageUploadPendingRef,
       prBody,
       prDraft,

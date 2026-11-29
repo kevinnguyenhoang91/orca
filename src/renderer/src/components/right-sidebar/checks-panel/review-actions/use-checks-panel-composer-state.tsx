@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { useCreatePullRequestDialogFields } from '../../hosted-review/creation/useCreatePullRequestDialogFields'
 import { useHostedReviewStackParent } from '../../hosted-review/provider-actions/useHostedReviewStackParent'
+import { isCrossRepositoryTarget } from '../../hosted-review/creation/create-pull-request-base-repository'
 import { shouldHydratePullRequestGenerationResult } from '@/store/slices/hosted-review/generation/pull-request-generation'
 import {
   checksPanelAsyncResultKey,
@@ -110,6 +111,8 @@ export function useChecksPanelComposerState(model: ChecksPanelComposerStateInput
     fieldRevisions: prFieldRevisions,
     fieldsAreSeedPlaceholders: prFieldsAreSeedPlaceholders,
     stackedCreationSupported: prStackedCreationSupported,
+    baseRepositoryTarget: prBaseRepositoryTarget,
+    baseRepositoryPicker: prBaseRepositoryPicker,
     repoDefaultBaseRef: prRepoDefaultBaseRef,
     baseQuery: prBaseQuery,
     setBaseQuery: setPrBaseQuery,
@@ -159,7 +162,10 @@ export function useChecksPanelComposerState(model: ChecksPanelComposerStateInput
     }
   })
   const stackParentReview = useHostedReviewStackParent({
-    enabled: hostedReviewCreateProvider === 'github' && prStackedCreationSupported,
+    enabled:
+      hostedReviewCreateProvider === 'github' &&
+      prStackedCreationSupported &&
+      !isCrossRepositoryTarget(prBaseRepositoryTarget),
     repoPath: repo?.path ?? '',
     repoId: repo?.id ?? null,
     base: prBase,
@@ -281,6 +287,8 @@ export function useChecksPanelComposerState(model: ChecksPanelComposerStateInput
     prFieldRevisions,
     prFieldsAreSeedPlaceholders,
     prStackedCreationSupported,
+    prBaseRepositoryTarget,
+    prBaseRepositoryPicker,
     prRepoDefaultBaseRef,
     prBaseQuery,
     setPrBaseQuery,

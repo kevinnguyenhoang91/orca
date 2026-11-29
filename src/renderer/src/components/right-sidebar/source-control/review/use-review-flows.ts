@@ -162,6 +162,7 @@ export function useSourceControlReviewFlows(foundation: SourceControlPanelFounda
     operationStore,
     prAiGenerationEnabled: createReviewComposer.prAiGenerationEnabled,
     prBase,
+    prBaseRepositoryTarget: createReviewComposer.prBaseRepositoryTarget,
     prImageUploadPendingRef: createReviewComposer.prImageUploadPendingRef,
     prBody,
     prDraft,

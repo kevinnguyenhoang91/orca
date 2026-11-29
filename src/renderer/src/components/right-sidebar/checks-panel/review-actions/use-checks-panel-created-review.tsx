@@ -1,4 +1,6 @@
 import { useCallback } from 'react'
+import { useAppStore } from '@/store'
+import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import { refreshHostedReviewCard } from '@/store/slices/hosted-review/hosted-review-card-refresh'
 import { resolveCreatedHostedReviewLink } from '../../source-control/review/source-control-created-review-link'
 import type { HostedReviewProvider } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
@@ -66,7 +68,12 @@ export function useChecksPanelCreatedReview(model: ChecksPanelCreatedReviewInput
         setRightSidebarTab('checks')
       }
       try {
-        const createdLink = resolveCreatedHostedReviewLink(result.provider, result.number)
+        const createdLink = resolveCreatedHostedReviewLink(
+          result,
+          getWorkspaceAttachments(
+            activeWorktreeId ? useAppStore.getState().getKnownWorktreeById(activeWorktreeId) : null
+          )
+        )
         if (activeWorktreeId && result.provider !== 'unsupported') {
           await updateWorktreeMeta(activeWorktreeId, createdLink.worktree)
         }
