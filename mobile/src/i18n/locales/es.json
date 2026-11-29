@@ -3122,6 +3122,10 @@
       "searchBranches": "Buscar ramas",
       "branchSearchFailed": "No se pudieron buscar las ramas.",
       "noBranches": "No hay ramas coincidentes",
+      "repository": "Repositorio",
+      "forkRepository": "Tu fork",
+      "branchName": "Nombre de la rama",
+      "untrackedRepository": "Ningún remoto sigue {{repository}}, así que escribe el nombre de la rama.",
       "title": "Crear {{reviewLabel}}",
       "titleLabel": "Título",
       "descriptionLabel": "Descripción",
@@ -4788,6 +4792,7 @@
       "checking": "Es posible que ya se haya creado un worktree de {{repo}}. Comprobando la carpeta…"
     },
     "prCreate": {
+      "baseRepositoryUnavailable": "Este host no puede abrir un {{reviewLabel}} en {{repository}}. Elige otro repositorio o actualiza Orca en el host.",
       "authRequired": "Autentícate antes de crear una {{reviewLabel}}.",
       "baseNotOnRemote": "Haz push de la rama base antes de crear una {{reviewLabel}}.",
       "createdNotRefreshed": "{{titleLabel}} creada, pero Orca aún no ha podido actualizarla.",

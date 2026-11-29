@@ -1,6 +1,12 @@
 import type { MobileGitStatusHostPayload as MobileGitStatusResult } from '../../git/git-status-reply-schema'
 import { translate } from '../../../i18n/mobile-i18n'
 import { getMobilePrCreateBlockMessage, getMobilePrCreateSuccessWarning } from './mobile-pr-create'
+import { hostedReviewCopy } from './hosted-review-copy'
+import type { MobileHostedReviewBaseRepository } from './hosted-review-reply-schema'
+import {
+  mobileBaseRepositoryLabel,
+  resolveMobileCreateBaseRepository
+} from './mobile-pr-base-repository'
 import {
   createMobileHostedReview as createMobilePr,
   shouldPushBeforeMobileHostedReviewCreate as shouldPushBeforeMobilePrCreate
@@ -16,7 +22,14 @@ type RunInput = {
   branch: string
   title: string
   /** What the user chose in the Create PR sheet; without it the host's prefill decides. */
-  fields?: { title: string; body: string; base: string; draft: boolean }
+  fields?: {
+    title: string
+    body: string
+    base: string
+    draft: boolean
+    /** Set only when the host offered a choice of review targets. */
+    baseRepository?: MobileHostedReviewBaseRepository | null
+  }
   status: MobileGitStatusResult | null
   commitMessage?: string
   readCommitMessage?: () => string
@@ -56,10 +69,34 @@ export async function runMobileHostedReviewCreateIntent(
 ): Promise<MobileHostedReviewCreateIntentRunOutcome> {
   const prepared = await prepareMobileHostedReviewCreateIntent(client, worktreeId, {
     ...input,
-    ...(input.fields ? { base: input.fields.base } : {})
+    ...(input.fields ? { base: input.fields.base } : {}),
+    ...(input.fields?.baseRepository
+      ? { baseRepository: input.fields.baseRepository.repository }
+      : {})
   })
   if (!prepared.ok) {
     return prepared
+  }
+
+  const selectedTarget = input.fields?.baseRepository
+  const target = resolveMobileCreateBaseRepository(
+    selectedTarget,
+    prepared.prefill.baseRepositories
+  )
+  if (!target.ok) {
+    return {
+      ok: false,
+      error: translate(
+        'sourceControl.prCreate.baseRepositoryUnavailable',
+        'This host cannot open a {{reviewLabel}} in {{repository}}. Pick another repository, or update Orca on the host.',
+        {
+          reviewLabel: hostedReviewCopy(prepared.prefill.provider, translate).reviewLabel,
+          repository: selectedTarget ? mobileBaseRepositoryLabel(selectedTarget.repository) : ''
+        }
+      ),
+      committed: prepared.committed,
+      status: prepared.status
+    }
   }
 
   const blockedMessage = getMobilePrCreateBlockMessage(prepared.prefill, translate)
@@ -76,6 +113,7 @@ export async function runMobileHostedReviewCreateIntent(
   const created = await createMobilePr(client, worktreeId, {
     provider: prepared.prefill.provider,
     base: input.fields?.base || prepared.prefill.base,
+    ...(target.baseRepository ? { baseRepository: target.baseRepository } : {}),
     head: input.branch,
     title: input.fields?.title.trim() || prepared.prefill.title,
     body: input.fields?.body ?? prepared.prefill.body,

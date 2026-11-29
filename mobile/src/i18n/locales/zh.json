@@ -3036,6 +3036,10 @@
       "searchBranches": "搜索分支",
       "branchSearchFailed": "分支搜索失败",
       "noBranches": "没有匹配的分支",
+      "repository": "仓库",
+      "forkRepository": "你的复刻",
+      "branchName": "分支名称",
+      "untrackedRepository": "没有远程跟踪 {{repository}}，请输入分支名称。",
       "title": "创建 {{reviewLabel}}",
       "titleLabel": "标题",
       "descriptionLabel": "描述",
@@ -4648,6 +4652,7 @@
       "checking": "{{repo}} 的工作树可能已经创建，正在检查文件夹…"
     },
     "prCreate": {
+      "baseRepositoryUnavailable": "此主机无法在 {{repository}} 中创建 {{reviewLabel}}。请选择其他仓库，或在主机上更新 Orca。",
       "authRequired": "请在创建 {{reviewLabel}} 之前完成身份验证",
       "baseNotOnRemote": "请先推送基础分支，再创建 {{reviewLabel}}",
       "createdNotRefreshed": "{{titleLabel}} 已创建，但 Orca 暂时无法刷新其信息",

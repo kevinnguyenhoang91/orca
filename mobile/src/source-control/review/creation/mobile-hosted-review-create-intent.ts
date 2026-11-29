@@ -2,6 +2,7 @@ import { translate } from '../../../i18n/mobile-i18n'
 import { requestMobileCommitMessage } from '../../commits/mobile-commit-message-ai'
 import { getStageablePaths } from '../../changes/mobile-git-status'
 import type { MobileGitStatusHostPayload as MobileGitStatusResult } from '../../git/git-status-reply-schema'
+import type { MobileGitHubRepositoryIdentity } from './hosted-review-reply-schema'
 import { getMobilePrEligibilityReadiness } from './mobile-open-pr-prefill'
 import { resolveMobileHostedReviewPrefill as resolveMobilePrPrefill } from './mobile-hosted-review-service'
 import type { MobileHostedReviewPrefill as MobilePrPrefill } from './mobile-hosted-review-service'
@@ -48,6 +49,8 @@ type PrepareInput = {
   title: string
   /** The base the user picked; eligibility judges the branch against it. */
   base?: string
+  /** The review target the user picked; sent only when the host offered a choice. */
+  baseRepository?: MobileGitHubRepositoryIdentity
   status: MobileGitStatusResult | null
   commitMessage?: string
   // The live composer text, so a message typed during generation is not overwritten.
@@ -62,13 +65,14 @@ function hasUnresolvedConflicts(status: MobileGitStatusResult | null): boolean {
 async function resolvePrefillFromStatus(
   client: UnvalidatedRpcRequestPort,
   worktreeId: string,
-  input: Pick<PrepareInput, 'branch' | 'title' | 'base'>,
+  input: Pick<PrepareInput, 'branch' | 'title' | 'base' | 'baseRepository'>,
   status: MobileGitStatusResult | null
 ): Promise<MobilePrPrefill> {
   return resolveMobilePrPrefill(client, worktreeId, {
     branch: input.branch,
     title: input.title,
     ...(input.base ? { base: input.base } : {}),
+    ...(input.baseRepository ? { baseRepository: input.baseRepository } : {}),
     ...getMobilePrEligibilityReadiness(status)
   })
 }
