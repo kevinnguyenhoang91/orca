@@ -139,10 +139,7 @@ export function CreateHostedReviewBasePicker({
     <div className="space-y-1.5">
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         {/* Keep the label on one line and let long head refs absorb narrowing. */}
-        <Label
-          htmlFor={fieldId}
-          className="shrink-0 whitespace-nowrap text-[11px] font-medium text-muted-foreground"
-        >
+        <Label htmlFor={fieldId} variant="caption" className="shrink-0 whitespace-nowrap">
           {t(
             'auto.components.right.sidebar.CreateHostedReviewBasePicker.205ef284fa',
             'Base branch'

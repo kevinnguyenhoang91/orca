@@ -85,6 +85,7 @@ export function ChecksPanelEmptyContent({
     prGenerating,
     prNumber,
     prRepoDefaultBaseRef,
+    prBaseRepositoryPicker,
     prStackedCreationSupported,
     prTitle,
     prRefreshState,
@@ -277,6 +278,7 @@ export function ChecksPanelEmptyContent({
               branch={branch}
               base={prBase}
               repoDefaultBase={prRepoDefaultBaseRef}
+              baseRepositoryPicker={prBaseRepositoryPicker}
               setBase={handlePrBaseChange}
               title={prTitle}
               setTitle={handlePrTitleChange}

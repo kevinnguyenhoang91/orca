@@ -35,6 +35,13 @@ import {
 } from '../panel/worktree-operation-store'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { runWithFinally } from '@/lib/run-with-finally'
+import {
+  createReviewBaseRepositoryInput,
+  isCrossRepositoryTarget,
+  resolveBaseRepositoryDefaultBaseRef,
+  resolveSelectedBaseRepository
+} from '../../hosted-review/creation/create-pull-request-base-repository'
+import { pullRequestGenerationDiffBase } from '../../hosted-review/creation/create-pull-request-base-ref-normalization'
 
 /** Resolve unattended review fields without a composer; reveal only while the run owns the foreground worktree. */
 export function useSourceControlCreatePrIntentReview({
@@ -75,12 +82,20 @@ export function useSourceControlCreatePrIntentReview({
         return false
       }
 
-      const base = resolveCreatePrIntentReviewBase({
-        currentBaseRef: token.baseRef,
-        eligibilityDefaultBaseRef: eligibility.defaultBaseRef,
-        composerBaseRef: prBase
-      }).trim()
-      if (!base || stripBaseRef(base).toLowerCase() === stripBaseRef(token.branch).toLowerCase()) {
+      // Unattended runs take the host's default target, matching the eligibility probe that admitted them.
+      const baseRepositoryTarget = resolveSelectedBaseRepository(eligibility, null)
+      const base = resolveBaseRepositoryDefaultBaseRef(
+        baseRepositoryTarget,
+        resolveCreatePrIntentReviewBase({
+          currentBaseRef: token.baseRef,
+          eligibilityDefaultBaseRef: eligibility.defaultBaseRef,
+          composerBaseRef: prBase
+        })
+      ).trim()
+      const sameBranchBlocked =
+        !isCrossRepositoryTarget(baseRepositoryTarget) &&
+        stripBaseRef(base).toLowerCase() === stripBaseRef(token.branch).toLowerCase()
+      if (!base || sameBranchBlocked) {
         setCreatePrIntentNotice(operationStore, {
           tone: 'destructive',
           message: translate(
@@ -133,6 +148,7 @@ export function useSourceControlCreatePrIntentReview({
             operationGitContext(target, useAppStore.getState().settings),
             {
               ...fields,
+              base: pullRequestGenerationDiffBase(fields.base, baseRepositoryTarget?.remoteName),
               provider: eligibility.provider,
               useTemplate: currentDefaults.useTemplate
             }
@@ -206,6 +222,7 @@ export function useSourceControlCreatePrIntentReview({
               repoId: activeRepo.id,
               provider: eligibility.provider,
               base: fields.base,
+              ...createReviewBaseRepositoryInput(baseRepositoryTarget),
               head: normalizeHostedReviewHeadRef(token.branch),
               title,
               body: fields.body,

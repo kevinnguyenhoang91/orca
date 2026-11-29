@@ -29,6 +29,10 @@ import {
 } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import { normalizeHostedReviewBaseRef as stripBaseRef } from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
 import type { HostedReviewStackParent } from '../provider-actions/useHostedReviewStackParent'
+import {
+  isCrossRepositoryTarget,
+  type CreatePullRequestBaseRepositoryPicker
+} from './create-pull-request-base-repository'
 import type {
   DropdownActionKind,
   DropdownEntry
@@ -55,6 +59,8 @@ export type CreateHostedReviewComposerProps = {
   provider: HostedReviewProvider
   branch: string
   base: string
+  /** Present only when the host offers 2+ review targets (fork with a parent). */
+  baseRepositoryPicker: CreatePullRequestBaseRepositoryPicker | null
   setBase: (value: string) => void
   repoDefaultBase: string | null
   title: string
@@ -94,6 +100,7 @@ export function CreateHostedReviewComposer({
   provider,
   branch,
   base,
+  baseRepositoryPicker,
   setBase,
   repoDefaultBase,
   title,
@@ -131,7 +138,10 @@ export function CreateHostedReviewComposer({
   const supportsDraft = hostedReviewProviderSupportsDraft(provider)
   const effectiveDraft = supportsDraft && draft
   const ReviewIcon = provider === 'gitlab' ? GitMerge : GitPullRequestArrow
-  const stackedModeAvailable = provider === 'github' && stackedCreationSupported
+  // Stacks and same-name blocks belong to the head repository; fork main -> upstream main is valid.
+  const crossRepositoryTarget = isCrossRepositoryTarget(baseRepositoryPicker?.selected)
+  const stackedModeAvailable =
+    provider === 'github' && stackedCreationSupported && !crossRepositoryTarget
   const normalizedBase = stripBaseRef(base)
   const stackSelectionKey = stackParentReview
     ? `${normalizedBase}:${stackParentReview.number}`
@@ -146,7 +156,8 @@ export function CreateHostedReviewComposer({
     setStackSelection({ key: stackSelectionKey ?? '', enabled })
   }
   const strippedBranch = stripBaseRef(branch)
-  const baseSameAsBranch = normalizedBase.toLowerCase() === strippedBranch.toLowerCase()
+  const baseSameAsBranch =
+    !crossRepositoryTarget && normalizedBase.toLowerCase() === strippedBranch.toLowerCase()
   const createDisabled =
     imageUploadPending ||
     primaryAction.disabled ||
@@ -256,6 +267,7 @@ export function CreateHostedReviewComposer({
           imageUpload={imageUpload}
           copy={copy}
           base={base}
+          baseRepositoryPicker={baseRepositoryPicker}
           setBase={setBase}
           repoDefaultBase={repoDefaultBase}
           title={title}

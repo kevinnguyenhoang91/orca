@@ -9,6 +9,8 @@ import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { LocalizedHostedReviewCopy } from '@/i18n/hosted-review-localized-copy'
 import { CreateHostedReviewBasePicker } from './CreateHostedReviewBasePicker'
+import { CreateHostedReviewBaseRepositoryPicker } from './CreateHostedReviewBaseRepositoryPicker'
+import type { CreatePullRequestBaseRepositoryPicker } from './create-pull-request-base-repository'
 import { CreateHostedReviewComposerMessage } from './CreateHostedReviewComposerMessage'
 import {
   COMPOSER_CHECKBOX_CLASS,
@@ -21,6 +23,7 @@ type CreateHostedReviewComposerFieldsProps = {
   imageUpload?: GitHubImageIntake
   copy: LocalizedHostedReviewCopy
   base: string
+  baseRepositoryPicker: CreatePullRequestBaseRepositoryPicker | null
   setBase: (value: string) => void
   repoDefaultBase: string | null
   title: string
@@ -52,6 +55,7 @@ export function CreateHostedReviewComposerFields({
   imageUpload,
   copy,
   base,
+  baseRepositoryPicker,
   setBase,
   repoDefaultBase,
   title,
@@ -136,6 +140,13 @@ export function CreateHostedReviewComposerFields({
           </div>
         ) : null}
       </div>
+
+      {baseRepositoryPicker ? (
+        <CreateHostedReviewBaseRepositoryPicker
+          picker={baseRepositoryPicker}
+          fieldsLocked={fieldsLocked}
+        />
+      ) : null}
 
       <CreateHostedReviewBasePicker
         copy={copy}

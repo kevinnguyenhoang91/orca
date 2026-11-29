@@ -1,5 +1,7 @@
 import { useSourceControlScope } from '../panel/worktree-scope'
 import { useCallback } from 'react'
+import { useAppStore } from '@/store'
+import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import { toast } from 'sonner'
 import {
   localizedHostedReviewCopy,
@@ -52,6 +54,7 @@ export function useSourceControlHostedReviewCreated({
 }) {
   const scope = useSourceControlScope()
   const checksTab = scope ? 'pr-checks' : 'checks'
+  const scopeExecutionHostId = scope?.executionHostId
   const handlePullRequestCreated = useCallback(
     async (result: CreatedHostedReview, context?: HostedReviewCreatedContext): Promise<void> => {
       const repoPath = context?.repoPath ?? activeRepo?.path
@@ -70,7 +73,15 @@ export function useSourceControlHostedReviewCreated({
         setRightSidebarTab(checksTab)
       }
       try {
-        const createdLink = resolveCreatedHostedReviewLink(result.provider, result.number)
+        const createdLink = resolveCreatedHostedReviewLink(
+          result,
+          // Read the copy updateWorktreeMeta targets so the attachment base matches its merge.
+          getWorkspaceAttachments(
+            worktreeId
+              ? useAppStore.getState().getKnownWorktreeById(worktreeId, scopeExecutionHostId)
+              : null
+          )
+        )
         if (worktreeId && result.provider !== 'unsupported') {
           await updateWorktreeMeta(worktreeId, createdLink.worktree)
         }
@@ -135,6 +146,7 @@ export function useSourceControlHostedReviewCreated({
     },
     [
       checksTab,
+      scopeExecutionHostId,
       activeRepo,
       activeWorktreeId,
       branchName,

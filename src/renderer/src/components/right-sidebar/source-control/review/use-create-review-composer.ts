@@ -1,6 +1,7 @@
 import { resolveSourceControlAiEnabled } from '../../../../../../shared/source-control/ai/source-control-ai-operation-policy'
 import { useAppStore } from '@/store'
 import { useCallback, useEffect } from 'react'
+import { isCrossRepositoryTarget } from '../../hosted-review/creation/create-pull-request-base-repository'
 import { shouldHydratePullRequestGenerationResult } from '@/store/slices/hosted-review/generation/pull-request-generation'
 import { hasConfiguredSourceControlTextGenerationDefaults } from '../ai/text-generation-defaults'
 import type { SourceControlAi } from '../ai/use-ai'
@@ -78,6 +79,8 @@ export function useSourceControlCreateReviewComposer({
     fieldRevisions: prFieldRevisions,
     fieldsAreSeedPlaceholders: prFieldsAreSeedPlaceholders,
     stackedCreationSupported: prStackedCreationSupported,
+    baseRepositoryTarget: prBaseRepositoryTarget,
+    baseRepositoryPicker: prBaseRepositoryPicker,
     repoDefaultBaseRef: prRepoDefaultBaseRef,
     baseQuery: prBaseQuery,
     setBaseQuery: setPrBaseQuery,
@@ -127,7 +130,11 @@ export function useSourceControlCreateReviewComposer({
     }
   })
   const stackParentReview = useHostedReviewStackParent({
-    enabled: sectionActive && hostedReviewCreateProvider === 'github' && prStackedCreationSupported,
+    enabled:
+      sectionActive &&
+      hostedReviewCreateProvider === 'github' &&
+      prStackedCreationSupported &&
+      !isCrossRepositoryTarget(prBaseRepositoryTarget),
     repoPath: activeRepo?.path ?? '',
     repoId: activeRepo?.id ?? null,
     base: prBase,
@@ -221,6 +228,8 @@ export function useSourceControlCreateReviewComposer({
     prGenerateDisabledReason,
     prGenerateError,
     prGenerating,
+    prBaseRepositoryPicker,
+    prBaseRepositoryTarget,
     prRepoDefaultBaseRef,
     prStackedCreationSupported,
     prTitle,

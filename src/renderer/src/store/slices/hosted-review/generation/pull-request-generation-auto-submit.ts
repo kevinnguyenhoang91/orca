@@ -5,7 +5,11 @@ import type {
 } from './pull-request-generation-state'
 
 // Why: an auto-submitted run (Create PR) is sent without the user reviewing it in the form.
-export type PullRequestGenerationOptions = { autoSubmit?: boolean }
+export type PullRequestGenerationOptions = {
+  autoSubmit?: boolean
+  /** Remote of a cross-repository target; generation diffs against `<remote>/<base>`. */
+  baseRemoteName?: string | null
+}
 
 type ResolvableRecord = Pick<
   PullRequestGenerationRecord,

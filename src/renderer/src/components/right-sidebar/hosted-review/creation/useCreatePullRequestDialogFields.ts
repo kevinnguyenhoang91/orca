@@ -10,8 +10,12 @@ import type {
   PullRequestFieldName,
   PullRequestFieldRevisions
 } from '@/store/slices/hosted-review/generation/pull-request-generation-state'
-import { resolveCreateReviewDefaultBaseRef } from './create-pull-request-base-ref-normalization'
-import { normalizeHostedReviewBaseRef as stripBaseRef } from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
+import {
+  pullRequestGenerationResultBase,
+  resolveCreateReviewDefaultBaseRef
+} from './create-pull-request-base-ref-normalization'
+import { resolveBaseRepositoryDefaultBaseRef } from './create-pull-request-base-repository'
+import { useCreatePullRequestBaseRepository } from './use-create-pull-request-base-repository'
 import { resolveCreateReviewSeedText } from '../../../../../../shared/source-control/hosted-review/hosted-review-create-seed'
 import {
   createInitialPullRequestFieldRevisions,
@@ -92,10 +96,20 @@ export function useCreatePullRequestDialogFields({
       ? getWorkspaceJiraIssueKey(workspace)
       : null
   const seedText = resolveCreateReviewSeedText({ branch, eligibility, jiraIssueKey })
-  const resolvedDefaultBaseRef = resolveCreateReviewDefaultBaseRef({
-    currentBaseRef,
-    eligibilityDefaultBaseRef: eligibility?.defaultBaseRef
-  })
+  const {
+    target: baseRepositoryTarget,
+    picker: baseRepositoryPicker,
+    resetSelection: resetBaseRepositorySelection
+  } = useCreatePullRequestBaseRepository(eligibility, currentEligibilityKey)
+  const baseRemoteName = baseRepositoryTarget?.remoteName ?? null
+  // A changed target moves an unedited base to the target's default through the default-base resync.
+  const resolvedDefaultBaseRef = resolveBaseRepositoryDefaultBaseRef(
+    baseRepositoryTarget,
+    resolveCreateReviewDefaultBaseRef({
+      currentBaseRef,
+      eligibilityDefaultBaseRef: eligibility?.defaultBaseRef
+    })
+  )
 
   const markFieldDirty = useCallback((field: PullRequestFieldName): void => {
     fieldRevisionsRef.current = {
@@ -143,7 +157,7 @@ export function useCreatePullRequestDialogFields({
       const nextFields = { base, title, body, draft }
       // Replace only fields unchanged since generation began.
       if (currentRevisions.base === seedRevisions.base) {
-        nextFields.base = stripBaseRef(fields.base)
+        nextFields.base = pullRequestGenerationResultBase(fields.base, baseRemoteName)
         setBase(nextFields.base)
         setBaseQuery('')
         setBaseResults([])
@@ -165,7 +179,7 @@ export function useCreatePullRequestDialogFields({
       }
       return nextFields
     },
-    [base, body, draft, jiraIssueKey, title]
+    [base, baseRemoteName, body, draft, jiraIssueKey, title]
   )
 
   useCreatePullRequestFieldSeeding({
@@ -201,13 +215,15 @@ export function useCreatePullRequestDialogFields({
     setBaseResults,
     setBaseSearchError,
     setGenerating,
-    setGenerateError
+    setGenerateError,
+    resetBaseRepositorySelection
   })
 
   const repoDefaultBaseRef = useCreatePullRequestBaseRefDiscovery({
     open,
     repoId,
     base,
+    baseRepository: baseRepositoryTarget,
     baseQuery,
     setBase,
     setBaseResults,
@@ -227,6 +243,7 @@ export function useCreatePullRequestDialogFields({
     submitting,
     resolvedPullRequestAi,
     base,
+    baseRemoteName,
     title,
     body,
     draft,
@@ -267,6 +284,8 @@ export function useCreatePullRequestDialogFields({
     setDraft: setUserDraft,
     fieldsAreSeedPlaceholders: title === seedText.title && body === seedText.body,
     stackedCreationSupported: eligibility?.stackedCreationSupported === true,
+    baseRepositoryTarget,
+    baseRepositoryPicker,
     repoDefaultBaseRef,
     fieldRevisions: fieldRevisionsRef.current,
     applyGeneratedFields,

@@ -16,6 +16,10 @@ import type { PullRequestGenerationFields } from '@/store/slices/hosted-review/g
 import { useGenerateBeforeCreatePullRequest } from '../../hosted-review/creation/use-generate-before-create-pull-request'
 import { createdReviewIsForeground } from '../../hosted-review/creation/created-review-foreground'
 import {
+  createReviewBaseRepositoryInput,
+  isCrossRepositoryTarget
+} from '../../hosted-review/creation/create-pull-request-base-repository'
+import {
   useChecksPanelCreatedReview,
   type ChecksPanelCreatedReviewInput
 } from './use-checks-panel-created-review'
@@ -48,7 +52,13 @@ type ChecksPanelCreateReviewInput = ChecksPanelCreatedReviewInput &
   > &
   Pick<
     ChecksPanelComposerState,
-    'prImageUploadPendingRef' | 'prBase' | 'prBody' | 'prDraft' | 'prGenerating' | 'prTitle'
+    | 'prImageUploadPendingRef'
+    | 'prBase'
+    | 'prBaseRepositoryTarget'
+    | 'prBody'
+    | 'prDraft'
+    | 'prGenerating'
+    | 'prTitle'
   > &
   Pick<ChecksPanelComposerState, 'handleGeneratePullRequestFields' | 'prAiGenerationEnabled'> &
   Pick<
@@ -76,6 +86,7 @@ export function useChecksPanelCreateReview(model: ChecksPanelCreateReviewInput) 
     panelContextKeyRef,
     prAiGenerationEnabled,
     prBase,
+    prBaseRepositoryTarget,
     prImageUploadPendingRef,
     prBody,
     prCreationDefaults,
@@ -131,7 +142,9 @@ export function useChecksPanelCreateReview(model: ChecksPanelCreateReviewInput) 
               value0: hostedReviewCreateCopy.reviewLabel
             }
           )
-        : !base || stripBaseRef(base).toLowerCase() === stripBaseRef(branch).toLowerCase()
+        : !base ||
+            (!isCrossRepositoryTarget(prBaseRepositoryTarget) &&
+              stripBaseRef(base).toLowerCase() === stripBaseRef(branch).toLowerCase())
           ? translate(
               'auto.components.right.sidebar.SourceControl.ae743199cd',
               'Choose a different base branch before creating a {{value0}}.',
@@ -171,6 +184,7 @@ export function useChecksPanelCreateReview(model: ChecksPanelCreateReviewInput) 
           repoId: repo.id,
           provider: hostedReviewCreateProvider,
           base,
+          ...createReviewBaseRepositoryInput(prBaseRepositoryTarget),
           head: normalizeHostedReviewHeadRef(branch),
           title,
           body: fields.body,
@@ -290,6 +304,7 @@ export function useChecksPanelCreateReview(model: ChecksPanelCreateReviewInput) 
       model.mountedRef,
       panelContextKey,
       prBase,
+      prBaseRepositoryTarget,
       prImageUploadPendingRef,
       prBody,
       prCreationDefaults.openAfterCreate,
