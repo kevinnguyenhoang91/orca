@@ -59,7 +59,10 @@ export function snapshotPRLookupOptions(
         }
       : {}),
     ...(options.sharedLinkPaths ? { sharedLinkPaths: [...options.sharedLinkPaths] } : {}),
-    ...(options.exactRepository ? { exactRepository: { ...options.exactRepository } } : {})
+    ...(options.exactRepository ? { exactRepository: { ...options.exactRepository } } : {}),
+    ...(options.persistedForkParent
+      ? { persistedForkParent: { ...options.persistedForkParent } }
+      : {})
   }
 }
 
@@ -81,7 +84,9 @@ function completeReadInputs(
     options.exactRepository ?? null,
     options.linkedPRUrl ?? null,
     options.includeDerivedData !== false,
-    options.sharedLinkPaths ?? null
+    options.sharedLinkPaths ?? null,
+    // The fork parent widens the repositories a read may answer from.
+    options.persistedForkParent ?? null
   ]
 }
 

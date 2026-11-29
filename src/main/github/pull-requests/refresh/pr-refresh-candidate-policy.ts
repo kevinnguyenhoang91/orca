@@ -31,6 +31,7 @@ type PRBranchLookupCandidate = Pick<
   | 'fallbackPRNumber'
   | 'fallbackPRSource'
   | 'currentHeadOid'
+  | 'persistedForkParent'
 >
 
 export function hostedReviewOptionArgs(
@@ -54,6 +55,9 @@ export function hostedReviewOptionArgs(
   }
   if (candidate.linkedPRUrl) {
     options.linkedPRUrl = candidate.linkedPRUrl
+  }
+  if (candidate.persistedForkParent) {
+    options.persistedForkParent = candidate.persistedForkParent
   }
   if (reason === 'watch') {
     options.includeDerivedData = false
@@ -319,25 +323,5 @@ export function isMergeabilityPendingOutcome(outcome: PRRefreshOutcome): boolean
     outcome.pr.state === 'open' &&
     outcome.pr.mergeable === 'UNKNOWN' &&
     !hasResolvedMergeStateStatus(outcome.pr.mergeStateStatus)
-  )
-}
-
-export function sameAliasRequestIdentity(
-  left: GitHubPRRefreshAlias,
-  right: GitHubPRRefreshAlias
-): boolean {
-  return (
-    left.cacheKey === right.cacheKey &&
-    left.repoId === right.repoId &&
-    left.repoPath === right.repoPath &&
-    left.branch === right.branch &&
-    left.worktreeId === right.worktreeId &&
-    left.connectionId === right.connectionId &&
-    left.executionHostId === right.executionHostId &&
-    left.linkedPRNumber === right.linkedPRNumber &&
-    left.linkedPRUrl === right.linkedPRUrl &&
-    left.fallbackPRNumber === right.fallbackPRNumber &&
-    left.fallbackPRSource === right.fallbackPRSource &&
-    left.currentHeadOid === right.currentHeadOid
   )
 }

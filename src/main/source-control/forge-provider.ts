@@ -164,7 +164,8 @@ const gitHubForgeProvider = {
         ...executionArgs[0],
         ...(input.userRefresh === true ? { userRefresh: true } : {}),
         ...(fallbackReviewNumber !== null ? { acceptMergedFallbackPR: true } : {}),
-        currentHeadOid: input.currentHeadOid ?? null
+        currentHeadOid: input.currentHeadOid ?? null,
+        ...(input.persistedForkParent ? { persistedForkParent: input.persistedForkParent } : {})
       }
     )
     return unwrapGitHubPRForBranchOutcome(outcome)

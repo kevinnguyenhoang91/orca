@@ -1,9 +1,6 @@
 import type { GitHubPRRefreshCandidate } from '../../../../shared/github/pull-requests/refresh/pull-request-refresh-types'
-import {
-  aliasFromCandidate,
-  refreshKey,
-  sameAliasRequestIdentity
-} from './pr-refresh-candidate-policy'
+import { aliasFromCandidate, refreshKey } from './pr-refresh-candidate-policy'
+import { sameAliasRequestIdentity } from './pr-refresh-queue-aliases'
 import { prRefreshRenderers } from './pr-refresh-renderer-port'
 
 type VisiblePRAliases = {

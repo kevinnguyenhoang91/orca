@@ -56,7 +56,8 @@ export async function resolvePRForBranchOutcome(input: {
   const resolved = await resolveGitHubApiRepositoryCandidates(
     repoPath,
     connectionId,
-    localGitOptions
+    localGitOptions,
+    options.persistedForkParent
   )
   const { headRepo } = resolved
   const candidates = exactRepositoryCandidates(

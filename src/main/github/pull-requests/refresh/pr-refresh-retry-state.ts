@@ -7,11 +7,8 @@ import {
   getPRAutoRefreshCadence,
   type PRAutoRefreshCadence
 } from '../../../../shared/source-control/hosted-review/review-refresh-policy'
-import {
-  aliasFromCandidate,
-  refreshIntervalForCandidate,
-  sameAliasRequestIdentity
-} from './pr-refresh-candidate-policy'
+import { aliasFromCandidate, refreshIntervalForCandidate } from './pr-refresh-candidate-policy'
+import { sameAliasRequestIdentity } from './pr-refresh-queue-aliases'
 import type {
   PRReadSettlement,
   PreparedPRBranchRead

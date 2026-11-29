@@ -7,7 +7,7 @@ import type * as reads from '../../../shared/github/pull-requests/refresh/pull-r
 import { pullRequestKey } from '../../../shared/native-chat/transcript/notices/native-chat-pull-request-event'
 import type { JournalWriterCommit } from '../../native-chat/agent-session-journal/journal-writer-changes'
 import type { AgentSessionJournal } from '../../native-chat/agent-session-journal/journal-store'
-import { resolveGitHubApiRepositoryCandidates } from '../repositories/github-api-repository'
+import { prWatchWorkspaceRepositories } from './pr-watch-workspace-repositories'
 import { observedPRCheckRollup } from '../client/lookup/pr-refresh-outcome-assembly'
 import * as refresh from '../pull-requests/refresh/pr-refresh-coordinator'
 import {
@@ -45,9 +45,7 @@ export class PRWatchService {
     this.now = deps.now ?? Date.now
     this.resume = new PRPendingActionResume({
       ...deps,
-      repositories: async ({ repoPath, connectionId, wslDistro }) =>
-        (await resolveGitHubApiRepositoryCandidates(repoPath, connectionId, { wslDistro }))
-          .candidates,
+      repositories: prWatchWorkspaceRepositories,
       resolvePushRemote,
       readAfterPush: (candidate) => refresh.enqueuePRRefresh(candidate, 'post-push'),
       resolveCommitSha: resolvePRCommitSha,

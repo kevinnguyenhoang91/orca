@@ -23,12 +23,16 @@ export const HostedReviewForBranch = lazyZodSchema(() =>
   })
 )
 
+const BaseRepository = () =>
+  z.object({ owner: z.string().min(1), repo: z.string().min(1), host: z.string().optional() })
+
 export const HostedReviewCreationEligibility = lazyZodSchema(() =>
   z.object({
     repo: requiredString('Missing repo selector'),
     worktree: z.string().min(1, 'Missing worktree selector').optional(),
     branch: requiredString('Missing branch'),
     base: z.string().nullable().optional(),
+    baseRepository: BaseRepository().nullable().optional(),
     hasUncommittedChanges: z.boolean().optional(),
     hasUpstream: z.boolean().optional(),
     ahead: z.number().int().nonnegative().optional(),
@@ -52,6 +56,7 @@ export const HostedReviewCreate = lazyZodSchema(() =>
     // Keep provider open: clients echo a newer host’s eligibility token; the handler refuses unsupported providers.
     provider: z.string(),
     base: requiredString('Missing base branch'),
+    baseRepository: BaseRepository().optional(),
     head: z.string().optional(),
     title: requiredString('Missing title'),
     body: z.string().optional(),

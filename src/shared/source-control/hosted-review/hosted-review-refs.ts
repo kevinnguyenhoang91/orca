@@ -30,16 +30,17 @@ export function isRemoteHeadRef(ref: string, remotes: readonly string[] = []): b
 }
 
 export function normalizeCreateReviewBaseSearchResults(
-  results: readonly BaseRefSearchResult[]
+  results: readonly BaseRefSearchResult[],
+  /** Keep only branches under this remote; null keeps every remote, remote prefix stripped. */
+  remoteName: string | null = null
 ): string[] {
   const seen = new Set<string>()
   const branches: string[] = []
   for (const result of results) {
-    // APIs need branch names; detailed search resolves remote-qualified refs, including slash-containing remote names.
     const branch =
-      result.refName.startsWith('refs/') && result.localBranchName
-        ? result.localBranchName.trim()
-        : normalizeHostedReviewBaseRef((result.localBranchName || result.refName).trim())
+      remoteName === null
+        ? anyRemoteBranchName(result)
+        : remoteBranchName(result.refName.trim(), remoteName)
     if (!branch || seen.has(branch)) {
       continue
     }
@@ -47,4 +48,25 @@ export function normalizeCreateReviewBaseSearchResults(
     branches.push(branch)
   }
   return branches
+}
+
+function anyRemoteBranchName(result: BaseRefSearchResult): string {
+  // APIs need branch names; detailed search resolves remote-qualified refs, including slash-containing remote names.
+  return result.refName.startsWith('refs/') && result.localBranchName
+    ? result.localBranchName.trim()
+    : normalizeHostedReviewBaseRef((result.localBranchName || result.refName).trim())
+}
+
+function remoteBranchName(refName: string, remoteName: string): string | null {
+  const shortRef = refName.startsWith('refs/remotes/')
+    ? refName.slice('refs/remotes/'.length)
+    : refName.startsWith('refs/')
+      ? null
+      : refName
+  const prefix = `${remoteName}/`
+  if (!shortRef?.startsWith(prefix)) {
+    return null
+  }
+  const branch = shortRef.slice(prefix.length)
+  return branch && branch !== 'HEAD' ? branch : null
 }

@@ -16,9 +16,9 @@ import {
   isBudgetedBackground,
   isMergeabilityPendingOutcome,
   refreshKey,
-  sameAliasRequestIdentity,
   visibleCandidateAfterOutcome
 } from './pr-refresh-candidate-policy'
+import { sameAliasRequestIdentity } from './pr-refresh-queue-aliases'
 import type { PRRefreshEventPublisher } from './pr-refresh-event-publisher'
 import type { PRRefreshPacing } from './pr-refresh-pacing'
 import type { PRRefreshQueue, PRRefreshQueueEntry } from './pr-refresh-queue'

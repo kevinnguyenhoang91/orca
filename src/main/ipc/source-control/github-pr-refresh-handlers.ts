@@ -101,7 +101,8 @@ export function registerGitHubPRRefreshHandlers(
         : args.acceptMergedFallbackPR === true ||
             currentHeadOid !== null ||
             args.userRefresh === true ||
-            args.linkedPRUrl !== undefined
+            args.linkedPRUrl !== undefined ||
+            repo.upstream
           ? {}
           : undefined
       if (lookupOptions && args.userRefresh === true) {
@@ -115,6 +116,9 @@ export function registerGitHubPRRefreshHandlers(
       }
       if (lookupOptions && args.linkedPRUrl !== undefined) {
         lookupOptions.linkedPRUrl = args.linkedPRUrl
+      }
+      if (lookupOptions && repo.upstream) {
+        lookupOptions.persistedForkParent = repo.upstream
       }
       const lookupOptionArgs: [] | [GitHubPRBranchLookupOptions] = lookupOptions
         ? [lookupOptions]

@@ -14,7 +14,6 @@ import {
   POST_PUSH_DELAY_MS,
   foregroundExposureAgeMs,
   refreshKey,
-  sameAliasRequestIdentity,
   shouldSkipFresh
 } from './pr-refresh-candidate-policy'
 
@@ -53,7 +52,8 @@ type PRRefreshRequestState = { until: number; requestSequence?: number }
 import {
   setLiveAlias,
   mergeFollowUpAlias,
-  dropSupersededWorktreeAliases
+  dropSupersededWorktreeAliases,
+  sameAliasRequestIdentity
 } from './pr-refresh-queue-aliases'
 import { mergeCapturedRequest } from './pr-refresh-request-merge'
 
