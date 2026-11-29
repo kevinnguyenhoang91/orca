@@ -27,12 +27,20 @@ import {
   type MobileGeneratePullRequestFieldsResult
 } from '../../git/mobile-git-mutation-operations'
 import { repoBaseRefSearchRead } from '../../branches/mobile-repo-base-ref-operations'
+import type { MobileHostedReviewBaseRepository } from './hosted-review-reply-schema'
+import {
+  defaultMobileBaseRepository,
+  selectableMobileBaseRepositories
+} from './mobile-pr-base-repository'
 
 export type MobilePrCreateDraft = {
   prefill: MobilePrPrefill
   title: string
   body: string
   base: string
+  /** Review targets to choose from; empty when the host offers no choice. */
+  baseRepositories: MobileHostedReviewBaseRepository[]
+  baseRepository: MobileHostedReviewBaseRepository | null
 }
 
 const HOSTED_PROVIDERS: readonly HostedReviewProvider[] = [
@@ -70,12 +78,15 @@ export async function loadMobilePrCreateDraft(
     },
     commits
   })
+  const baseRepositories = selectableMobileBaseRepositories(prefill.baseRepositories)
   // The host's default can be remote-qualified (origin/main); the API and the picker use branch names.
   return {
     prefill,
     title: seed.title,
     body: seed.body,
-    base: normalizeHostedReviewBaseRef(prefill.base)
+    base: normalizeHostedReviewBaseRef(prefill.base),
+    baseRepositories,
+    baseRepository: defaultMobileBaseRepository(baseRepositories, prefill.defaultBaseRepository)
   }
 }
 
@@ -132,7 +143,9 @@ export async function cancelMobilePrFields(
 export async function searchMobilePrBaseRefs(
   client: UnvalidatedRpcRequestPort,
   worktreeId: string,
-  query: string
+  query: string,
+  /** The chosen review target's remote; null searches every remote. */
+  remoteName: string | null = null
 ): Promise<string[]> {
   const reply = await repoBaseRefSearchRead.request(
     client,
@@ -141,7 +154,8 @@ export async function searchMobilePrBaseRefs(
   )
   const result = repoBaseRefSearchRead.interpret(reply)
   return normalizeCreateReviewBaseSearchResults(
-    result.refDetails ?? (result.refs ?? []).map(legacyBaseRefSearchResult)
+    result.refDetails ?? (result.refs ?? []).map(legacyBaseRefSearchResult),
+    remoteName
   )
 }
 

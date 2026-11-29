@@ -3022,6 +3022,10 @@
       "searchBranches": "ブランチを検索",
       "branchSearchFailed": "ブランチを検索できませんでした。",
       "noBranches": "一致するブランチがありません",
+      "repository": "リポジトリ",
+      "forkRepository": "自分のフォーク",
+      "branchName": "ブランチ名",
+      "untrackedRepository": "{{repository}} を追跡するリモートがないため、ブランチ名を入力してください。",
       "title": "{{reviewLabel}} を作成",
       "titleLabel": "タイトル",
       "descriptionLabel": "説明",
@@ -4628,6 +4632,7 @@
       "checking": "{{repo}} のワークツリーがすでに作成されている可能性があります。フォルダーを確認中…"
     },
     "prCreate": {
+      "baseRepositoryUnavailable": "このホストは {{repository}} に {{reviewLabel}} を作成できません。別のリポジトリを選ぶか、ホストの Orca を更新してください。",
       "authRequired": "{{reviewLabel}} を作成する前に認証してください。",
       "baseNotOnRemote": "{{reviewLabel}} を作成する前にベースブランチをプッシュしてください。",
       "createdNotRefreshed": "{{titleLabel}} を作成しましたが、Orca はまだその情報を更新できていません。",

@@ -4,6 +4,8 @@ import { Search } from 'lucide-react-native'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { searchMobilePrBaseRefs } from '../../creation/mobile-pr-create-draft'
+import type { MobileHostedReviewBaseRepository } from '../../creation/hosted-review-reply-schema'
+import { mobileBaseRepositoryLabel } from '../../creation/mobile-pr-base-repository'
 import { SheetHeader } from '../../../../components/nav-bar/SheetHeader'
 import { ListGroup, ListRow } from '../../../../components/list/ListGroup'
 import { composerInputStylesSheet } from '../../../../components/composer-input/composer-input-styles'
@@ -12,15 +14,18 @@ import type { MobilePrTab } from '../use-mobile-pr-tab'
 import { prSheetStylesSheet } from '../pr-tab-styles'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 
-// The Create PR sheet's base picker: desktop's ref search, as branch names.
+// The Create PR sheet's base picker: desktop's ref search, as branch names of the chosen target's remote.
 export function PrBasePicker({
   tab,
   current,
+  target,
   onPick,
   onBack
 }: {
   tab: MobilePrTab
   current: string
+  /** The chosen review target; absent when the host offers no choice. */
+  target?: MobileHostedReviewBaseRepository | null
   onPick: (base: string) => void
   onBack: () => void
 }) {
@@ -32,17 +37,20 @@ export function PrBasePicker({
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<string[] | null>(null)
   const [failed, setFailed] = useState(false)
+  // No local remote tracks this target, so its branches can't be searched; the user types one.
+  const untracked = target != null && target.remoteName === null
+  const remoteName = target?.remoteName ?? null
 
   useEffect(() => {
     const trimmed = query.trim()
-    if (!client || !trimmed) {
+    if (!client || !trimmed || untracked) {
       setResults(null)
       return
     }
     let stale = false
     // Same debounce as desktop's base search.
     const timer = setTimeout(() => {
-      void searchMobilePrBaseRefs(client, worktreeId, trimmed)
+      void searchMobilePrBaseRefs(client, worktreeId, trimmed, remoteName)
         .then((refs) => {
           if (!stale) {
             setResults(refs)
@@ -60,9 +68,11 @@ export function PrBasePicker({
       stale = true
       clearTimeout(timer)
     }
-  }, [client, query, worktreeId])
+  }, [client, query, remoteName, untracked, worktreeId])
 
-  const options = results ?? [current]
+  const options = untracked
+    ? [...new Set([query.trim(), current, target.defaultBranch ?? ''].filter(Boolean))]
+    : (results ?? [current])
   return (
     <View>
       <SheetHeader
@@ -75,11 +85,24 @@ export function PrBasePicker({
           style={composerInputStyles.filledField}
           value={query}
           onChangeText={setQuery}
-          placeholder={t('pullRequest.createSheet.searchBranches', 'Search branches')}
+          placeholder={
+            untracked
+              ? t('pullRequest.createSheet.branchName', 'Branch name')
+              : t('pullRequest.createSheet.searchBranches', 'Search branches')
+          }
           autoCapitalize="none"
           autoCorrect={false}
           autoFocus
         />
+        {untracked ? (
+          <Text style={sheetStyles.note}>
+            {t(
+              'pullRequest.createSheet.untrackedRepository',
+              'No remote tracks {{repository}}, so type the branch name.',
+              { repository: mobileBaseRepositoryLabel(target.repository) }
+            )}
+          </Text>
+        ) : null}
         {failed ? (
           <Text style={sheetStyles.error}>
             {t('pullRequest.createSheet.branchSearchFailed', 'Branch search failed.')}

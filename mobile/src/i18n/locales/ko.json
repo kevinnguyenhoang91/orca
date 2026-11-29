@@ -3061,6 +3061,10 @@
       "searchBranches": "브랜치 검색",
       "branchSearchFailed": "브랜치를 검색하지 못했습니다.",
       "noBranches": "일치하는 브랜치 없음",
+      "repository": "저장소",
+      "forkRepository": "내 포크",
+      "branchName": "브랜치 이름",
+      "untrackedRepository": "{{repository}}을(를) 추적하는 원격이 없으므로 브랜치 이름을 입력하세요.",
       "title": "{{reviewLabel}} 생성",
       "titleLabel": "제목",
       "descriptionLabel": "설명",
@@ -4638,6 +4642,7 @@
       "checking": "{{repo}}의 워크트리가 이미 만들어졌을 수 있습니다. 폴더를 확인하는 중…"
     },
     "prCreate": {
+      "baseRepositoryUnavailable": "이 호스트는 {{repository}}에 {{reviewLabel}}을(를) 열 수 없습니다. 다른 저장소를 선택하거나 호스트의 Orca를 업데이트하세요.",
       "authRequired": "{{reviewLabel}} 생성 전에 인증하세요.",
       "baseNotOnRemote": "{{reviewLabel}}을(를) 생성하기 전에 기준 브랜치를 푸시하세요.",
       "createdNotRefreshed": "{{titleLabel}}을(를) 만들었지만 Orca가 아직 새로고침하지 못했습니다.",

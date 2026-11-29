@@ -3022,6 +3022,10 @@
       "searchBranches": "搜尋分支",
       "branchSearchFailed": "分支搜尋失敗。",
       "noBranches": "沒有符合的分支",
+      "repository": "儲存庫",
+      "forkRepository": "你的分叉",
+      "branchName": "分支名稱",
+      "untrackedRepository": "沒有遠端追蹤 {{repository}}，請輸入分支名稱。",
       "title": "建立 {{reviewLabel}}",
       "titleLabel": "標題",
       "descriptionLabel": "描述",
@@ -4628,6 +4632,7 @@
       "checking": "{{repo}} 的工作樹可能已建立。正在檢查資料夾…"
     },
     "prCreate": {
+      "baseRepositoryUnavailable": "此主機無法在 {{repository}} 中建立 {{reviewLabel}}。請選擇其他儲存庫，或在主機上更新 Orca。",
       "authRequired": "請在建立 {{reviewLabel}} 之前完成身分驗證。",
       "baseNotOnRemote": "建立 {{reviewLabel}} 前，請先推送基準分支。",
       "createdNotRefreshed": "{{titleLabel}} 已建立，但 Orca 尚無法重新整理其資訊。",

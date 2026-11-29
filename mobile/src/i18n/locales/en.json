@@ -2094,6 +2094,10 @@
       "searchBranches": "Search branches",
       "branchSearchFailed": "Branch search failed.",
       "noBranches": "No matching branches",
+      "repository": "Repository",
+      "forkRepository": "Your fork",
+      "branchName": "Branch name",
+      "untrackedRepository": "No remote tracks {{repository}}, so type the branch name.",
       "title": "Create {{reviewLabel}}",
       "titleLabel": "Title",
       "descriptionLabel": "Description",
@@ -4497,6 +4501,7 @@
       "providerUnavailable": "Review creation unavailable for this provider"
     },
     "prCreate": {
+      "baseRepositoryUnavailable": "This host cannot open a {{reviewLabel}} in {{repository}}. Pick another repository, or update Orca on the host.",
       "notReady": "This branch is not ready for a {{reviewLabel}} yet.",
       "existingNumber": "{{titleLabel}} #{{number}} is already open.",
       "existing": "{{titleLabel}} is already open.",

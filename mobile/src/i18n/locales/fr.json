@@ -3115,6 +3115,10 @@
       "searchBranches": "Rechercher des branches",
       "branchSearchFailed": "Échec de la recherche de branches.",
       "noBranches": "Aucune branche correspondante",
+      "repository": "Dépôt",
+      "forkRepository": "Votre fork",
+      "branchName": "Nom de la branche",
+      "untrackedRepository": "Aucun remote ne suit {{repository}}, saisissez donc le nom de la branche.",
       "title": "Créer une {{reviewLabel}}",
       "titleLabel": "Titre",
       "descriptionLabel": "Description",
@@ -4780,6 +4784,7 @@
       "checking": "Un worktree de {{repo}} a peut-être déjà été créé. Vérification du dossier…"
     },
     "prCreate": {
+      "baseRepositoryUnavailable": "Cet hôte ne peut pas ouvrir de {{reviewLabel}} dans {{repository}}. Choisissez un autre dépôt ou mettez Orca à jour sur l’hôte.",
       "authRequired": "Authentifiez-vous avant de créer une {{reviewLabel}}.",
       "baseNotOnRemote": "Poussez la branche de base avant de créer une {{reviewLabel}}.",
       "createdNotRefreshed": "La {{titleLabel}} a été créée, mais Orca n'a pas encore pu l'actualiser.",

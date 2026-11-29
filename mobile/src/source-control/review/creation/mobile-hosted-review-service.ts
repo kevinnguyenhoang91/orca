@@ -1,5 +1,9 @@
 import { translate } from '../../../i18n/mobile-i18n'
-import type { MobileHostedReviewEligibilityReply } from './hosted-review-reply-schema'
+import type {
+  MobileGitHubRepositoryIdentity,
+  MobileHostedReviewBaseRepository,
+  MobileHostedReviewEligibilityReply
+} from './hosted-review-reply-schema'
 import { getRepoIdFromWorktreeId } from '../../../../../src/shared/worktree/id'
 import type { RpcSendParams } from '../../../../../src/shared/rpc-contract/rpc-send-params'
 import { refusedRpcMessageOrFallback } from '../../../transport/rpc/rpc-refusal-message'
@@ -21,6 +25,8 @@ export function mobileRepoSelectorFromWorktreeId(worktreeId: string): string {
 export type MobileHostedReviewEligibilityInput = {
   branch: string
   base?: string | null
+  /** Only ever a target the host listed in `baseRepositories`. */
+  baseRepository?: MobileGitHubRepositoryIdentity
   hasUncommittedChanges?: boolean
   hasUpstream?: boolean
   ahead?: number
@@ -39,6 +45,7 @@ export async function fetchMobileHostedReviewEligibility(
     worktree: `id:${worktreeId}`,
     branch: input.branch,
     base: input.base ?? null,
+    ...(input.baseRepository ? { baseRepository: input.baseRepository } : {}),
     ...(input.hasUncommittedChanges !== undefined
       ? { hasUncommittedChanges: input.hasUncommittedChanges }
       : {}),
@@ -64,6 +71,9 @@ export type MobileHostedReviewPrefill = {
   nextAction?: string | null
   // Mobile lacks independent review-lookup signals; unavailable lookup must also block Push & Create.
   reviewLookupOutcome?: string
+  // Review targets; only hosts that honour `baseRepository` publish them.
+  baseRepositories?: MobileHostedReviewBaseRepository[]
+  defaultBaseRepository?: MobileGitHubRepositoryIdentity | null
 }
 
 export async function resolveMobileHostedReviewPrefill(
@@ -73,6 +83,7 @@ export async function resolveMobileHostedReviewPrefill(
     branch: string | undefined
     title: string
     base?: string
+    baseRepository?: MobileGitHubRepositoryIdentity
     hasUncommittedChanges?: boolean
     hasUpstream?: boolean
     ahead?: number
@@ -92,6 +103,7 @@ export async function resolveMobileHostedReviewPrefill(
     const eligibility = await fetchMobileHostedReviewEligibility(client, worktreeId, {
       branch: args.branch,
       ...(args.base ? { base: args.base } : {}),
+      ...(args.baseRepository ? { baseRepository: args.baseRepository } : {}),
       hasUncommittedChanges: args.hasUncommittedChanges,
       hasUpstream: args.hasUpstream,
       ahead: args.ahead,
@@ -114,7 +126,11 @@ export async function resolveMobileHostedReviewPrefill(
       canCreate: eligibility.canCreate,
       blockedReason: eligibility.blockedReason,
       nextAction: eligibility.nextAction,
-      reviewLookupOutcome: eligibility.reviewLookupOutcome
+      reviewLookupOutcome: eligibility.reviewLookupOutcome,
+      ...(eligibility.baseRepositories ? { baseRepositories: eligibility.baseRepositories } : {}),
+      ...(eligibility.defaultBaseRepository !== undefined
+        ? { defaultBaseRepository: eligibility.defaultBaseRepository }
+        : {})
     }
   } catch {
     return {
@@ -135,6 +151,8 @@ export function shouldPushBeforeMobileHostedReviewCreate(
 export type MobileHostedReviewCreateInput = {
   provider: string
   base: string
+  /** Repository that receives the review; absent means origin. */
+  baseRepository?: MobileGitHubRepositoryIdentity
   head?: string
   title: string
   body: string
@@ -152,6 +170,7 @@ export function buildMobileHostedReviewCreateParams(
     worktree: `id:${worktreeId}`,
     provider: input.provider,
     base: input.base.trim(),
+    ...(input.baseRepository ? { baseRepository: input.baseRepository } : {}),
     ...(input.head && input.head.trim().length > 0 ? { head: input.head.trim() } : {}),
     title: input.title.trim(),
     ...(input.body.trim().length > 0 ? { body: input.body.trim() } : {}),
