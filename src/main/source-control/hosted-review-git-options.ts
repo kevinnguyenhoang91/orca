@@ -1,3 +1,4 @@
+import type { GitHubRepositoryIdentity } from '../../shared/github/repositories/repository-identity'
 import type { GitAdmissionTier } from '../../shared/rpc-contract/source-control/git-admission-tier-params'
 import type { GhAccountBinding } from '../../shared/github/accounts/account-binding'
 
@@ -11,6 +12,8 @@ export type HostedReviewExecutionOptions = {
   localGitExecOptions?: HostedReviewLocalGitOptions
   /** Configured Orca shared links are clean only when untracked real symlinks, never user files. */
   sharedLinkPaths?: readonly string[]
+  /** Host-persisted `Repo.upstream`; names the fork parent when no `upstream` remote does. Never client-supplied. */
+  persistedForkParent?: GitHubRepositoryIdentity | null
 }
 
 export function getHostedReviewLocalGitOptions(

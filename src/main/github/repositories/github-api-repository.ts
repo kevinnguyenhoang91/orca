@@ -14,7 +14,7 @@ import {
 } from '../../../shared/github/repositories/repository-identity-key'
 
 import { isGitHubHostAuthenticated } from './github-enterprise-repository'
-import { githubHostExecOptions } from './github-repository-host'
+import { githubHostExecOptions, githubRepositoryWebHost } from './github-repository-host'
 import {
   isValidGitHubApiRepository,
   type GitHubApiRepositoryResolution
@@ -70,11 +70,14 @@ export type GitHubApiRepositoryCandidates = {
   headRepo: GitHubApiRepository | null
 }
 
-/** Hosted mirror of resolvePRRepositoryCandidates: upstream first, then origin. */
+/** Hosted mirror of resolvePRRepositoryCandidates: upstream first, then origin, then the persisted
+ *  fork parent when no `upstream` remote names one. Origin precedes it so bare-number links keep
+ *  resolving fork PRs. */
 export async function resolveGitHubApiRepositoryCandidates(
   repoPath: string,
   connectionId?: string | null,
-  localGitOptions: LocalGitExecOptions = {}
+  localGitOptions: LocalGitExecOptions = {},
+  persistedForkParent?: GitHubApiRepository | null
 ): Promise<GitHubApiRepositoryCandidates> {
   return withGitHubRepoExecution(repoPath, connectionId, localGitOptions, async () => {
     const originPromise = getOriginGitHubApiRepository(repoPath, connectionId, localGitOptions, {
@@ -105,6 +108,27 @@ export async function resolveGitHubApiRepositoryCandidates(
       }
       seen.add(key)
       candidates.push(candidate)
+    }
+    if (
+      origin &&
+      candidates.length === 1 &&
+      persistedForkParent?.owner &&
+      persistedForkParent.repo
+    ) {
+      // Older metadata omits host; a fork shares its parent's server.
+      const host = persistedForkParent.host ?? origin.host
+      const parent = {
+        owner: persistedForkParent.owner,
+        repo: persistedForkParent.repo,
+        ...(host ? { host } : {})
+      }
+      if (
+        !seen.has(githubRepoIdentityKey(parent)) &&
+        githubRepositoryWebHost(parent).toLowerCase() ===
+          githubRepositoryWebHost(origin).toLowerCase()
+      ) {
+        candidates.push(parent)
+      }
     }
     return { candidates, headRepo: origin }
   })

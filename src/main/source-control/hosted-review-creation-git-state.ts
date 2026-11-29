@@ -13,7 +13,10 @@ import {
   parsePorcelainV1Records,
   type PorcelainV1Record
 } from '../git/source-control/status/porcelain-v1-records'
-import { resolveDefaultBaseRefViaExec } from '../../shared/git/refs/git-default-base-ref'
+import {
+  resolveDefaultBaseRefViaExec,
+  resolveRemoteHeadBranchViaExec
+} from '../../shared/git/refs/git-default-base-ref'
 import { getUpstreamStatus } from '../git/source-control/upstream/upstream'
 import { findExistingWorktreeSymlinkPaths } from '../git/worktrees/content-paths/worktree-symlink-detection'
 import { requireReachableGitRoute } from '../providers/execution-host-provider-dispatch'
@@ -138,12 +141,26 @@ export async function getDefaultBaseRef(
   )
 }
 
-/** Read remote-tracking refs on the executing host, under any remote; never query the live remote. */
+/** Branch `refs/remotes/<remoteName>/HEAD` names, or null when git never recorded it. */
+export async function getRemoteHeadBranch(
+  repoPath: string,
+  remoteName: string,
+  executionHostId: ExecutionHostId,
+  options: HostedReviewExecutionOptions = {}
+): Promise<string | null> {
+  return resolveRemoteHeadBranchViaExec(
+    (argv) => runGitForHostedReview(repoPath, argv, executionHostId, options),
+    remoteName
+  )
+}
+
+/** Read remote-tracking refs on the executing host, under `remoteName` or else any remote; never query the live remote. */
 export async function baseRefExistsOnRemote(
   candidate: string,
   repoPath: string,
   executionHostId: ExecutionHostId,
-  options: HostedReviewExecutionOptions = {}
+  options: HostedReviewExecutionOptions = {},
+  remoteName?: string
 ): Promise<boolean> {
   const base = normalizeHostedReviewBaseRef(candidate).trim()
   if (!base) {
@@ -151,6 +168,21 @@ export async function baseRefExistsOnRemote(
   }
   const run: HostedReviewGitRun = (argv, commandOptions) =>
     runGitForHostedReview(repoPath, argv, executionHostId, options, commandOptions)
+
+  if (remoteName !== undefined) {
+    const ref = `refs/remotes/${remoteName}/${base}`
+    if (!isSafeGitRefName(ref)) {
+      return false
+    }
+    try {
+      const result = await probeExactRefsViaForEachRef(run, [ref], {
+        maxBuffer: MAX_REMOTE_REF_OUTPUT_BYTES
+      })
+      return result.absentRefs.length === 0
+    } catch {
+      return true
+    }
+  }
 
   // Validate full ref syntax so wildcards/control bytes cannot turn metadata into a namespace scan.
   if (!isSafeGitRefName(`refs/remotes/${base}`)) {

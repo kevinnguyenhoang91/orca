@@ -1,5 +1,6 @@
 import type { RepoKind } from '../../../repository/repo-types'
 import type { CheckStatus, PRInfo, PRMergeableState, PRState } from '../pull-request-types'
+import type { GitHubRepositoryIdentity } from '../../repositories/repository-identity'
 
 /** Classified failures drive stable empty-state copy. Auth/permission/repo_unavailable/gh_unavailable make existing-review lookup impossible and must hide Create. */
 export type PRRefreshErrorType =
@@ -90,6 +91,8 @@ export type GitHubPRRefreshCandidate = GitHubPRRefreshAlias & {
   localGitOptions?: {
     wslDistro?: string
   }
+  /** Host-applied `Repo.upstream`; any client-sent value is replaced before a read. */
+  persistedForkParent?: GitHubRepositoryIdentity | null
 }
 
 export type GitHubPRRefreshSkippedReason =

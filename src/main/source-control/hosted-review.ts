@@ -145,7 +145,8 @@ export async function readHostedReviewForBranch(
             : {}),
           currentHeadOid: headOid,
           ...(input.userRefresh === true ? { userRefresh: true } : {}),
-          ...reviewLinkForProvider(input, provider.id)
+          ...reviewLinkForProvider(input, provider.id),
+          ...(input.persistedForkParent ? { persistedForkParent: input.persistedForkParent } : {})
         })
       }
     )

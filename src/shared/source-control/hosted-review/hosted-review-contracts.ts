@@ -113,9 +113,21 @@ export type HostedReviewSummary = {
   url: string
 }
 
+/** A repository a review can target; GitHub-only today. */
+export type HostedReviewBaseRepository = {
+  repository: GitHubRepositoryIdentity
+  /** Configured git remote tracking this repository; null when no remote does. */
+  remoteName: string | null
+  defaultBranch: string | null
+  /** The repository the head branch is pushed to (origin). */
+  isHeadRepository: boolean
+}
+
 export type CreateHostedReviewInput = {
   provider: HostedReviewProvider
   base: string
+  /** Repository that receives the review; absent means origin. */
+  baseRepository?: GitHubRepositoryIdentity
   head?: string
   title: string
   body?: string
@@ -238,6 +250,9 @@ export type HostedReviewCreationEligibility = {
   body?: string | null
   /** Present only when the executing host supports GitHub stack creation. */
   stackedCreationSupported?: boolean
+  /** Selectable review targets, head repository included; present only when the host honours `baseRepository`. */
+  baseRepositories?: HostedReviewBaseRepository[]
+  defaultBaseRepository?: GitHubRepositoryIdentity | null
 }
 
 export type HostedReviewCreationEligibilityArgs = {
@@ -248,6 +263,8 @@ export type HostedReviewCreationEligibilityArgs = {
   connectionId?: string | null
   branch: string
   base?: string | null
+  /** Target the base is checked against; absent means the host's default target. */
+  baseRepository?: GitHubRepositoryIdentity | null
   hasUncommittedChanges?: boolean
   hasUpstream?: boolean
   ahead?: number

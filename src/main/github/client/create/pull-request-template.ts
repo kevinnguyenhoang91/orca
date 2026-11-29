@@ -13,11 +13,14 @@ export async function findOpenPRByHeadBase(args: {
   repo: GitHubApiRepository
   head: string
   base: string
+  /** Cross-repository head owner; `gh pr list --head` cannot take `owner:branch`. */
+  headOwner?: string
   connectionId?: string | null
   options?: HostedReviewExecutionOptions
 }): Promise<{ number: number; url: string } | null> {
   const localGitOptions = getHostedReviewLocalGitOptions(args.options)
   const context = githubRepoContext(args.repoPath, args.connectionId, localGitOptions)
+  const headOwner = args.headOwner?.toLowerCase()
   const { stdout } = await ghExecFileAsync(
     [
       'pr',
@@ -31,16 +34,24 @@ export async function findOpenPRByHeadBase(args: {
       '--state',
       'open',
       '--limit',
-      '2',
+      // Other forks' same-named branches share the parent's list; fetch enough to filter them out.
+      headOwner ? '100' : '2',
       '--json',
-      'number,url'
+      headOwner ? 'number,url,headRepositoryOwner' : 'number,url'
     ],
     {
       ...ghRepoExecOptions(context),
       ...githubHostExecOptions(args.repo)
     }
   )
-  const list = JSON.parse(stdout) as { number?: number; url?: string }[]
+  const parsed: {
+    number?: number
+    url?: string
+    headRepositoryOwner?: { login?: string } | null
+  }[] = JSON.parse(stdout)
+  const list = parsed.filter(
+    (pr) => !headOwner || pr.headRepositoryOwner?.login?.toLowerCase() === headOwner
+  )
   if (list.length !== 1 || !list[0]?.number || !list[0]?.url) {
     return null
   }

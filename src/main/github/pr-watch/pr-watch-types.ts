@@ -3,6 +3,7 @@ import type { GitHubPRRefreshCandidate } from '../../../shared/github/pull-reque
 import type { PRInfo } from '../../../shared/github/pull-requests/pull-request-types'
 import { pullRequestKey } from '../../../shared/native-chat/transcript/notices/native-chat-pull-request-event'
 import type { RepoKind } from '../../../shared/repository/repo-types'
+import type { GitHubRepositoryIdentity } from '../../../shared/github/repositories/repository-identity'
 import type { PRWatchStorage } from './pr-watch-storage'
 import type { AgentSessionJournal } from '../../native-chat/agent-session-journal/journal-store'
 
@@ -17,6 +18,8 @@ export type PRWatchWorkspace = {
   branch: string
   connectionId: string | null
   wslDistro?: string
+  /** Host-persisted `Repo.upstream`: the fork parent when no `upstream` remote names one. */
+  persistedForkParent?: GitHubRepositoryIdentity | null
 }
 
 export type PRWatchServiceDeps = {
@@ -65,6 +68,7 @@ export function prWatchCandidate(
     branch: workspace.branch,
     connectionId: workspace.connectionId,
     linkedPRNumber: prNumber,
-    ...(workspace.wslDistro ? { localGitOptions: { wslDistro: workspace.wslDistro } } : {})
+    ...(workspace.wslDistro ? { localGitOptions: { wslDistro: workspace.wslDistro } } : {}),
+    ...(workspace.persistedForkParent ? { persistedForkParent: workspace.persistedForkParent } : {})
   }
 }

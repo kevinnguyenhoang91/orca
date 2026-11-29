@@ -145,7 +145,8 @@ export function registerHostedReviewHandlers(
           ...(args.active === true ? { active: true } : {}),
           ...(args.force === true ? { force: true } : {}),
           ...(args.userRefresh === true ? { userRefresh: true } : {}),
-          localGitExecOptions: localGitOptions
+          localGitExecOptions: localGitOptions,
+          persistedForkParent: repo.upstream ?? null
         }),
       { wake: args.wakeWslDistro === true, wslDistro: localGitOptions.wslDistro }
     )
@@ -175,7 +176,8 @@ export function registerHostedReviewHandlers(
             ...args,
             repoPath: worktreePath,
             executionHostId: getStoredRepoExecutionHostId(repo),
-            localGitExecOptions: { ...localGitOptions, admissionTier: 'interactive' as const }
+            localGitExecOptions: { ...localGitOptions, admissionTier: 'interactive' as const },
+            persistedForkParent: repo.upstream ?? null
           })
         },
         { wake: args.wakeWslDistro === true, wslDistro: localGitOptions.wslDistro }
@@ -198,7 +200,8 @@ export function registerHostedReviewHandlers(
             ...(Object.keys(localGitOptions).length > 0
               ? { localGitExecOptions: localGitOptions }
               : {}),
-            ...(sharedLinkPaths.length > 0 ? { sharedLinkPaths } : {})
+            ...(sharedLinkPaths.length > 0 ? { sharedLinkPaths } : {}),
+            ...(repo.upstream ? { persistedForkParent: repo.upstream } : {})
           }
         : undefined
     const input = {
@@ -208,7 +211,8 @@ export function registerHostedReviewHandlers(
       title: args.title,
       body: args.body,
       draft: args.draft,
-      ...(args.useTemplate !== undefined ? { useTemplate: args.useTemplate } : {})
+      ...(args.useTemplate !== undefined ? { useTemplate: args.useTemplate } : {}),
+      ...(args.baseRepository ? { baseRepository: args.baseRepository } : {})
     }
     const executionHostId = getStoredRepoExecutionHostId(repo)
     const result = executionOptions
@@ -244,7 +248,9 @@ export function registerHostedReviewHandlers(
       title: args.title,
       body: args.body,
       draft: args.draft,
-      ...(args.useTemplate !== undefined ? { useTemplate: args.useTemplate } : {})
+      ...(args.useTemplate !== undefined ? { useTemplate: args.useTemplate } : {}),
+      // Forwarded so a fork-parent target is refused instead of silently stacking in origin.
+      ...(args.baseRepository ? { baseRepository: args.baseRepository } : {})
     }
     const result = await createStackedHostedReview(
       worktreePath,

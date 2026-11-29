@@ -196,6 +196,7 @@ export function applyRegisteredRepoToPRRefreshCandidate(
   delete appliedCandidate.connectionId
   delete appliedCandidate.executionHostId
   delete appliedCandidate.connectionState
+  delete appliedCandidate.persistedForkParent
   return {
     ...appliedCandidate,
     repoPath: repo.path,
@@ -203,7 +204,8 @@ export function applyRegisteredRepoToPRRefreshCandidate(
     ...(localGitOptions ? { localGitOptions } : {}),
     connectionId: getGitHubRepoConnectionId(repo),
     executionHostId: repo.executionHostId ?? null,
-    connectionState: repo.connectionId ? 'connected' : 'unknown'
+    connectionState: repo.connectionId ? 'connected' : 'unknown',
+    ...(repo.upstream ? { persistedForkParent: repo.upstream } : {})
   }
 }
 

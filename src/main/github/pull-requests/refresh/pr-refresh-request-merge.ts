@@ -1,8 +1,5 @@
-import {
-  aliasFromCandidate,
-  bypassesFreshnessDelay,
-  sameAliasRequestIdentity
-} from './pr-refresh-candidate-policy'
+import { aliasFromCandidate, bypassesFreshnessDelay } from './pr-refresh-candidate-policy'
+import { sameAliasRequestIdentity } from './pr-refresh-queue-aliases'
 import type { GitHubPRRefreshAlias } from '../../../../shared/github/pull-requests/refresh/pull-request-refresh-types'
 import type { PRRefreshQueueEntry } from './pr-refresh-queue'
 

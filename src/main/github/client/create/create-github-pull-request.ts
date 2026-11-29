@@ -25,6 +25,12 @@ import {
 import { getOriginGitHubApiRepository } from '../../repositories/github-api-repository-remote-probe'
 import { githubHostExecOptions } from '../../repositories/github-repository-host'
 import { classifyCreatePRError, parseCreatePRPayload } from './create-pr-error-classification'
+import type { GitHubRepositoryIdentity } from '../../../../shared/github/repositories/repository-identity'
+import { githubRepoIdentityKey } from '../../../../shared/github/repositories/repository-identity-key'
+import {
+  findHostedReviewTargetRepository,
+  resolveHostedReviewTargetRepositories
+} from '../../../source-control/hosted-review-base-repositories'
 import { findOpenPRByHeadBase, readPullRequestTemplate } from './pull-request-template'
 
 export async function createGitHubPullRequest(
@@ -64,20 +70,35 @@ export async function createGitHubPullRequest(
           reason: 'unsupported_provider'
         }
       }
+      // A fork-parent target needs the origin owner on --head; otherwise arguments stay origin-only.
+      const target = input.baseRepository
+        ? await allowedTargetRepository(repoPath, input.baseRepository, executionHostId, options)
+        : ownerRepo
+      if (!target) {
+        return {
+          ok: false,
+          code: 'validation',
+          error:
+            'Create PR failed: the selected base repository is neither this repository nor its fork parent.'
+        }
+      }
+      const crossRepository = githubRepoIdentityKey(target) !== githubRepoIdentityKey(ownerRepo)
       // The runner qualifies --repo using options.host.
-      const repoArg = `${ownerRepo.owner}/${ownerRepo.repo}`
+      const repoArg = `${target.owner}/${target.repo}`
 
       const base = normalizeHostedReviewBaseRef(input.base)
       const head = input.head ? normalizeHostedReviewHeadRef(input.head) || undefined : undefined
       const title = input.title.trim()
-      if (!base || !title) {
+      if (!base || !title || (crossRepository && !head)) {
         return {
           ok: false,
           code: 'validation',
-          error: 'Create PR failed: base branch and title are required.'
+          error: crossRepository
+            ? 'Create PR failed: base branch, head branch and title are required.'
+            : 'Create PR failed: base branch and title are required.'
         }
       }
-      if (head && head.toLowerCase() === base.toLowerCase()) {
+      if (!crossRepository && head && head.toLowerCase() === base.toLowerCase()) {
         return {
           ok: false,
           code: 'validation',
@@ -85,6 +106,17 @@ export async function createGitHubPullRequest(
           reason: 'same_base_branch'
         }
       }
+      const existingLookup = head
+        ? {
+            repoPath,
+            repo: target,
+            head,
+            base,
+            connectionId,
+            options,
+            ...(crossRepository ? { headOwner: ownerRepo.owner } : {})
+          }
+        : null
 
       const tempDir = await mkdtemp(join(tmpdir(), 'orca-pr-body-'))
       await acquire()
@@ -108,7 +140,7 @@ export async function createGitHubPullRequest(
           bodyPath
         ]
         if (head) {
-          createArgs.push('--head', head)
+          createArgs.push('--head', crossRepository ? `${ownerRepo.owner}:${head}` : head)
         }
         if (input.draft) {
           createArgs.push('--draft')
@@ -118,7 +150,7 @@ export async function createGitHubPullRequest(
           const context = githubRepoContext(repoPath, connectionId, localGitOptions)
           const { stdout } = await ghExecFileAsync(createArgs, {
             ...ghRepoExecOptions(context),
-            ...githubHostExecOptions(ownerRepo),
+            ...githubHostExecOptions(target),
             timeout: 60_000,
             idempotent: false
           })
@@ -126,15 +158,8 @@ export async function createGitHubPullRequest(
           if (created) {
             return { ok: true, ...created }
           }
-          const found = head
-            ? await findOpenPRByHeadBase({
-                repoPath,
-                repo: ownerRepo,
-                head,
-                base,
-                connectionId,
-                options
-              }).catch(() => null)
+          const found = existingLookup
+            ? await findOpenPRByHeadBase(existingLookup).catch(() => null)
             : null
           if (found) {
             return { ok: true, ...found }
@@ -150,16 +175,9 @@ export async function createGitHubPullRequest(
           if (
             !classified.ok &&
             (classified.code === 'already_exists' || classified.code === 'unknown_completion') &&
-            head
+            existingLookup
           ) {
-            const existing = await findOpenPRByHeadBase({
-              repoPath,
-              repo: ownerRepo,
-              head,
-              base,
-              connectionId,
-              options
-            }).catch(() => null)
+            const existing = await findOpenPRByHeadBase(existingLookup).catch(() => null)
             if (existing) {
               return {
                 ok: false,
@@ -178,4 +196,27 @@ export async function createGitHubPullRequest(
       }
     }
   )
+}
+
+/** Never open a review in a client-named repository unless it is origin or its fork parent. */
+async function allowedTargetRepository(
+  repoPath: string,
+  requested: GitHubRepositoryIdentity,
+  executionHostId: ExecutionHostId,
+  options: HostedReviewExecutionOptions
+): Promise<GitHubRepositoryIdentity | null> {
+  const targets = await resolveHostedReviewTargetRepositories(
+    repoPath,
+    executionHostId,
+    options
+  ).catch(() => null)
+  return targets
+    ? findHostedReviewTargetRepository(
+        repoPath,
+        requested,
+        targets,
+        executionHostId,
+        options
+      ).catch(() => null)
+    : null
 }

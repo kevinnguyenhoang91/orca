@@ -4,7 +4,10 @@ import type {
   CreateStackedHostedReviewInput,
   CreateStackedHostedReviewResult
 } from '../../../../shared/source-control/hosted-review/hosted-review-contracts'
-import { isDefaultGitHubHost } from '../../../../shared/github/repositories/repository-identity-key'
+import {
+  githubRepoIdentityKey,
+  isDefaultGitHubHost
+} from '../../../../shared/github/repositories/repository-identity-key'
 import {
   normalizeHostedReviewBaseRef,
   normalizeHostedReviewHeadRef
@@ -119,6 +122,20 @@ export async function prepareGitHubStackedPullRequest(
   )
   if (!repository || !isDefaultGitHubHost(repository.host)) {
     return stackedReviewFailure('stack_github_com_only')
+  }
+  // Stacks live in one repository; a fork-parent target cannot join the origin's stack.
+  if (
+    input.baseRepository &&
+    githubRepoIdentityKey({
+      ...input.baseRepository,
+      host: input.baseRepository.host ?? repository.host
+    }) !== githubRepoIdentityKey(repository)
+  ) {
+    return {
+      ok: false,
+      code: 'validation',
+      error: 'Stacked pull requests can only target this repository, not its fork parent.'
+    }
   }
   const execOptions = {
     ...ghRepoExecOptions(context),

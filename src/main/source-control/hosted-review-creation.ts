@@ -17,8 +17,8 @@ import {
 import { invalidateHostedReviewBranchCache } from './hosted-review-branch-cache'
 import { getHostedReviewForBranch } from './hosted-review'
 import { blockedEligibilityToCreateResult } from './hosted-review-creation-blocking'
+import { resolveHostedReviewTargetBase } from './hosted-review-base-repositories'
 import {
-  baseRefExistsOnRemote,
   getCurrentBranchAndHead,
   getDefaultBaseRef,
   getHostedReviewUpstreamStatus,
@@ -41,6 +41,8 @@ type HostedReviewCreationEligibilityInput = Omit<
   executionHostId: ExecutionHostId
   // Create enforces submitted base; renderer preview may correct a local-only parent.
   enforceBaseOnRemote?: boolean
+  // Create input: an absent baseRepository means origin, not the fork parent default.
+  absentBaseRepositoryIsHead?: boolean
 } & HostedReviewExecutionOptions
 
 async function validateCurrentBranchCanCreateReview(
@@ -83,7 +85,9 @@ async function validateCurrentBranchCanCreateReview(
       executionHostId,
       // Providers use submitted base verbatim; recheck remote resolvability at creation.
       enforceBaseOnRemote: true,
-      ...options
+      ...options,
+      baseRepository: input.baseRepository ?? null,
+      absentBaseRepositoryIsHead: true
     })
     // Unavailable lookup can hide a real review; refuse duplicate creation (invariant 8).
     if (eligibility.reviewLookupOutcome === 'unavailable') {
@@ -116,17 +120,15 @@ export async function getHostedReviewCreationEligibility(
     executionHostId: args.executionHostId,
     ...hostedReviewExecutionContext(args)
   })
-  // Preview may replace a local-only parent candidate with a remotely resolvable default.
-  const candidateBase = args.base?.trim() || null
-  const candidateBaseOnRemote =
-    candidateBase != null &&
-    (await baseRefExistsOnRemote(candidateBase, args.repoPath, args.executionHostId, args))
-  let defaultBaseRef: string | null
-  if (candidateBase && candidateBaseOnRemote) {
-    defaultBaseRef = candidateBase
-  } else {
-    const repoDefaultBaseRef = await getDefaultBaseRef(args.repoPath, args.executionHostId, args)
-    defaultBaseRef = repoDefaultBaseRef ?? candidateBase
+  const { baseRepositories, crossRepositoryTarget, candidateBase, candidateBaseOnRemote } =
+    await resolveHostedReviewTargetBase({ ...args, githubProvider: provider === 'github' })
+  let defaultBaseRef = candidateBase && candidateBaseOnRemote ? candidateBase : null
+  if (!defaultBaseRef) {
+    // Preview may replace a local-only parent candidate with a remotely resolvable default.
+    const targetDefault = crossRepositoryTarget
+      ? crossRepositoryTarget.defaultBranch
+      : await getDefaultBaseRef(args.repoPath, args.executionHostId, args)
+    defaultBaseRef = targetDefault ?? candidateBase
   }
   const baseBranch = defaultBaseRef ? normalizeHostedReviewBaseRef(defaultBaseRef) : null
   let review: Awaited<ReturnType<typeof getHostedReviewForBranch>> = null
@@ -147,7 +149,8 @@ export async function getHostedReviewCreationEligibility(
       // The acted-on worktree earns active pacing so external review creation promptly blocks duplicates (#11532).
       active: true,
       requireFreshAbsence: true,
-      ...hostedReviewExecutionContext(args)
+      ...hostedReviewExecutionContext(args),
+      ...(args.persistedForkParent ? { persistedForkParent: args.persistedForkParent } : {})
     })
   } catch (error) {
     // Record unavailable and continue eligibility; do not turn failed lookup into no review.
@@ -174,8 +177,15 @@ export async function getHostedReviewCreationEligibility(
     reviewLookupOutcome,
     defaultBaseRef,
     head: branch || null,
-    ...(githubRepository && isDefaultGitHubHost(githubRepository.host)
+    // Stacks live in the head repository only.
+    ...(githubRepository && isDefaultGitHubHost(githubRepository.host) && !crossRepositoryTarget
       ? { stackedCreationSupported: true }
+      : {}),
+    ...(baseRepositories
+      ? {
+          baseRepositories: baseRepositories.baseRepositories,
+          defaultBaseRepository: baseRepositories.defaultBaseRepository
+        }
       : {})
   }
 
@@ -198,7 +208,8 @@ export async function getHostedReviewCreationEligibility(
       nextAction: null
     }
   }
-  if (baseBranch && branch.toLowerCase() === baseBranch.toLowerCase()) {
+  // A fork's main may target the parent's main; only same-repository reviews need distinct branches.
+  if (!crossRepositoryTarget && baseBranch && branch.toLowerCase() === baseBranch.toLowerCase()) {
     return { ...baseResult, canCreate: false, blockedReason: 'default_branch', nextAction: null }
   }
   if (args.hasUncommittedChanges) {
@@ -290,7 +301,7 @@ export async function createHostedReview(
   }
   const localGitOptions = getHostedReviewLocalGitOptions(options)
   const result =
-    Object.keys(localGitOptions).length > 0
+    Object.keys(localGitOptions).length > 0 || options.persistedForkParent
       ? await provider.createReview(repoPath, input, executionHostId, options)
       : await provider.createReview(repoPath, input, executionHostId)
   if (result.ok) {

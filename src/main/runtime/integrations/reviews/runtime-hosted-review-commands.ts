@@ -123,6 +123,9 @@ export class RuntimeHostedReviewCommands {
     if (linkedPRUrl) {
       lookupOptions.linkedPRUrl = linkedPRUrl
     }
+    if (repo.upstream) {
+      lookupOptions.persistedForkParent = repo.upstream
+    }
     const connectionId = hostedReviewSshConnectionId(getStoredRepoExecutionHostId(repo))
     // Legacy phone reads retain their narrower thirty-second reuse contract.
     if (clientKind === 'mobile' && reason === undefined) {
@@ -150,6 +153,7 @@ export class RuntimeHostedReviewCommands {
       ...(linkedPRUrl ? { linkedPRUrl } : {}),
       fallbackPRNumber: linkedPRNumber == null ? (fallbackPRNumber ?? null) : null,
       localGitOptions: lookupOptions.localGitExecOptions,
+      ...(repo.upstream ? { persistedForkParent: repo.upstream } : {}),
       isSelected: reason === 'swr' && userRefresh !== true && selected
     }
     const prepared = await preparePRBranchRead(
@@ -200,7 +204,8 @@ export class RuntimeHostedReviewCommands {
       linkedBitbucketPR: args.linkedBitbucketPR ?? null,
       linkedAzureDevOpsPR: args.linkedAzureDevOpsPR ?? null,
       linkedGiteaPR: args.linkedGiteaPR ?? null,
-      ...executionOptions
+      ...executionOptions,
+      persistedForkParent: repo.upstream ?? null
     })
     const review = read.review
     if (review?.provider === 'github') {
@@ -223,6 +228,7 @@ export class RuntimeHostedReviewCommands {
           executionHostId: getStoredRepoExecutionHostId(repo),
           branch: args.branch,
           base: args.base ?? null,
+          ...(args.baseRepository ? { baseRepository: args.baseRepository } : {}),
           hasUncommittedChanges: args.hasUncommittedChanges,
           hasUpstream: args.hasUpstream,
           ahead: args.ahead,
@@ -234,7 +240,8 @@ export class RuntimeHostedReviewCommands {
           linkedAzureDevOpsPR: args.linkedAzureDevOpsPR ?? null,
           linkedGiteaPR: args.linkedGiteaPR ?? null,
           currentHeadOid: args.currentHeadOid ?? null,
-          ...executionOptions
+          ...executionOptions,
+          persistedForkParent: repo.upstream ?? null
         }),
       {
         wake: args.wakeWslDistro === true,
@@ -247,7 +254,10 @@ export class RuntimeHostedReviewCommands {
     args: CreateHostedReviewInput & HostedReviewTargetArgs
   ): Promise<CreateHostedReviewResult> {
     const { repo, repoPath } = await this.deps.resolveTarget(args)
-    const executionOptions = this.deps.getExecutionOptions(repo, 'interactive')
+    const sharedExecutionOptions = this.deps.getExecutionOptions(repo, 'interactive')
+    const executionOptions = repo.upstream
+      ? { ...sharedExecutionOptions, persistedForkParent: repo.upstream }
+      : sharedExecutionOptions
     const input = {
       provider: args.provider,
       base: args.base,
@@ -255,7 +265,8 @@ export class RuntimeHostedReviewCommands {
       title: args.title,
       body: args.body,
       draft: args.draft,
-      ...(args.useTemplate !== undefined ? { useTemplate: args.useTemplate } : {})
+      ...(args.useTemplate !== undefined ? { useTemplate: args.useTemplate } : {}),
+      ...(args.baseRepository ? { baseRepository: args.baseRepository } : {})
     }
     const executionHostId = getStoredRepoExecutionHostId(repo)
     const result = executionOptions
@@ -281,7 +292,9 @@ export class RuntimeHostedReviewCommands {
         title: args.title,
         body: args.body,
         draft: args.draft,
-        ...(args.useTemplate !== undefined ? { useTemplate: args.useTemplate } : {})
+        ...(args.useTemplate !== undefined ? { useTemplate: args.useTemplate } : {}),
+        // Forwarded so a fork-parent target is refused instead of silently stacking in origin.
+        ...(args.baseRepository ? { baseRepository: args.baseRepository } : {})
       },
       getStoredRepoExecutionHostId(repo),
       executionOptions ?? {}

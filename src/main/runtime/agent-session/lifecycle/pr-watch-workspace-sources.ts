@@ -25,7 +25,8 @@ function repoSource(
     repoPath: repo.path,
     repoKind: repo.kind ?? 'git',
     connectionId: hostedReviewSshConnectionId(executionHostId),
-    ...(wslDistro ? { wslDistro } : {})
+    ...(wslDistro ? { wslDistro } : {}),
+    ...(repo.upstream ? { persistedForkParent: repo.upstream } : {})
   }
 }
 
