@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { ChevronsUpDown } from 'lucide-react-native'
 import { spacing } from '../../../../theme/mobile-theme'
@@ -34,40 +34,24 @@ import { MobileCommitFailurePanel } from '../../../commits/MobileCommitFailurePa
 import type { MobilePrTab } from '../use-mobile-pr-tab'
 import { prSheetStylesSheet as sheetStylesSheet } from '../pr-tab-styles'
 import { PrBasePicker } from './PrBasePicker'
+import { PrBaseRepositoryPicker } from './PrBaseRepositoryPicker'
+import {
+  mobileBaseRepositoryLabel,
+  mobileGenerationDiffBase
+} from '../../creation/mobile-pr-base-repository'
+import {
+  createBaseRepositoryPatch,
+  keepCreateField,
+  keepCreateFields,
+  seededCreateFields,
+  useCreateBaseRepository,
+  useKeptCreateFields,
+  type PrCreateFields as Fields
+} from './pr-create-kept-fields'
 import { MessageBox } from '../../../../components/composer-input/MessageBox'
 import { groupFieldStylesSheet } from '../../../../components/composer-input/composer-input-styles'
 import { workspaceDraftRowKey } from '../../../../drafts/durable-draft-rows'
-import {
-  updateDurableDraftField,
-  useDurableDraftField
-} from '../../../../drafts/durable-draft-fields'
 import { useWorkspaceExecutionHost } from '../../../../navigation/workspace-execution-host'
-
-// The provider rides along so a kept draft reopens without asking the host again.
-type Fields = { title: string; body: string; base: string; draft: boolean; provider: string }
-
-function keepCreateField(key: string, patch: Partial<Fields>): void {
-  for (const [name, value] of Object.entries(patch)) {
-    updateDurableDraftField(key, name, value === true ? 'yes' : value === false ? '' : value)
-  }
-}
-
-// The first edit keeps the whole form. The provider is never empty, so it is what marks a kept draft.
-function keepCreateFields(key: string, fields: Fields | null): void {
-  keepCreateField(key, fields ?? { provider: '', title: '', body: '', base: '', draft: false })
-}
-
-function useKeptCreateFields(key: string | null): Fields | null {
-  const [provider] = useDurableDraftField(key, 'provider')
-  const [title] = useDurableDraftField(key, 'title')
-  const [body] = useDurableDraftField(key, 'body')
-  const [base] = useDurableDraftField(key, 'base')
-  const [draft] = useDurableDraftField(key, 'draft')
-  return useMemo(
-    () => (provider ? { title, body, base, draft: draft === 'yes', provider } : null),
-    [base, body, draft, provider, title]
-  )
-}
 
 // One Create flow for every entry point and all five providers: seed from commits, push if needed, land on the PR tab.
 export function PrCreateSheet({ tab }: { tab: MobilePrTab }) {
@@ -89,6 +73,8 @@ export function PrCreateSheet({ tab }: { tab: MobilePrTab }) {
   const [seedError, setSeedError] = useState<string | null>(null)
   const fields = kept ?? seeded
   const [pickingBase, setPickingBase] = useState(false)
+  const [pickingRepository, setPickingRepository] = useState(false)
+  const { targets, target } = useCreateBaseRepository(fields)
   const [generating, setGenerating] = useState(false)
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const [commitFailure, setCommitFailure] = useState<MobileCommitFailureRecovery | null>(null)
@@ -123,13 +109,7 @@ export function PrCreateSheet({ tab }: { tab: MobilePrTab }) {
       .then((loaded) => {
         if (!cancelled) {
           seedRef.current = true
-          setSeeded({
-            title: loaded.title,
-            body: loaded.body,
-            base: loaded.base,
-            draft: false,
-            provider: loaded.prefill.provider
-          })
+          setSeeded(seededCreateFields(loaded))
         }
       })
       .catch((err: unknown) => {
@@ -192,7 +172,10 @@ export function PrCreateSheet({ tab }: { tab: MobilePrTab }) {
     setGenerating(true)
     setMessage(null)
     try {
-      const result = await generateMobilePrFields(client, worktreeId, fields)
+      const result = await generateMobilePrFields(client, worktreeId, {
+        ...fields,
+        base: mobileGenerationDiffBase(fields.base, target)
+      })
       if (generation !== generationRef.current) {
         return
       }
@@ -229,7 +212,7 @@ export function PrCreateSheet({ tab }: { tab: MobilePrTab }) {
       const outcome = await runMobileHostedReviewCreateIntent(client, worktreeId, {
         branch: gitBranch,
         title: fields.title,
-        fields,
+        fields: { ...fields, baseRepository: target },
         status: statusRef.current,
         commitMessage: tab.readCommitMessage?.(),
         readCommitMessage: tab.readCommitMessage,
@@ -278,13 +261,28 @@ export function PrCreateSheet({ tab }: { tab: MobilePrTab }) {
     }
   }
 
+  if (pickingRepository && fields && target) {
+    return (
+      <PrBaseRepositoryPicker
+        targets={targets}
+        current={target}
+        onPick={(next) => {
+          update(createBaseRepositoryPatch(fields, next))
+          setPickingRepository(false)
+        }}
+        onBack={() => setPickingRepository(false)}
+      />
+    )
+  }
+
   if (pickingBase && fields) {
     return (
       <PrBasePicker
         tab={tab}
         current={fields.base}
+        target={target}
         onPick={(base) => {
-          update({ base })
+          update({ base, basePicked: true })
           setPickingBase(false)
         }}
         onBack={() => setPickingBase(false)}
@@ -365,6 +363,16 @@ export function PrCreateSheet({ tab }: { tab: MobilePrTab }) {
             />
           </ListGroup>
           <ListGroup>
+            {target ? (
+              <ListRow
+                key="repository"
+                title={t('pullRequest.createSheet.repository', 'Repository')}
+                value={mobileBaseRepositoryLabel(target.repository)}
+                accessory={<ChevronsUpDown size={14} color={colors.textMuted} strokeWidth={2.2} />}
+                onPress={() => setPickingRepository(true)}
+                disabled={creating || generating}
+              />
+            ) : null}
             <ListRow
               key="base"
               title={t('pullRequest.createSheet.base', 'Base')}

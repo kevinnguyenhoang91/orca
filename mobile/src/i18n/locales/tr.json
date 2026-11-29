@@ -3068,6 +3068,10 @@
       "searchBranches": "Branch'lerde ara",
       "branchSearchFailed": "Branch araması başarısız oldu.",
       "noBranches": "Eşleşen branch yok",
+      "repository": "Depo",
+      "forkRepository": "Fork'unuz",
+      "branchName": "Branch adı",
+      "untrackedRepository": "{{repository}} deposunu izleyen bir remote yok, bu yüzden branch adını yazın.",
       "title": "{{reviewLabel}} oluştur",
       "titleLabel": "Başlık",
       "descriptionLabel": "Açıklama",
@@ -4635,6 +4639,7 @@
       "loading": "Değişiklikler yükleniyor…"
     },
     "prCreate": {
+      "baseRepositoryUnavailable": "Bu host {{repository}} içinde {{reviewLabel}} açamıyor. Başka bir depo seçin veya host'taki Orca'yı güncelleyin.",
       "authRequired": "Bir {{reviewLabel}} oluşturmadan önce kimliğinizi doğrulayın.",
       "baseNotOnRemote": "Bir {{reviewLabel}} oluşturmadan önce temel branch'i push edin.",
       "createdNotRefreshed": "{{titleLabel}} oluşturuldu ancak Orca tarafından henüz yenilenemedi.",

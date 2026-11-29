@@ -3039,6 +3039,10 @@
       "searchBranches": "Branches suchen",
       "branchSearchFailed": "Branch-Suche fehlgeschlagen.",
       "noBranches": "Keine passenden Branches",
+      "repository": "Repository",
+      "forkRepository": "Dein Fork",
+      "branchName": "Branch-Name",
+      "untrackedRepository": "Kein Remote verfolgt {{repository}}, gib den Branch-Namen also selbst ein.",
       "title": "{{reviewLabel}} erstellen",
       "titleLabel": "Titel",
       "descriptionLabel": "Beschreibung",
@@ -4651,6 +4655,7 @@
       "checking": "Ein Worktree aus {{repo}} wurde möglicherweise bereits erstellt. Ordner wird geprüft…"
     },
     "prCreate": {
+      "baseRepositoryUnavailable": "Dieser Host kann keinen {{reviewLabel}} in {{repository}} öffnen. Wähle ein anderes Repository oder aktualisiere Orca auf dem Host.",
       "authRequired": "Vor dem Erstellen eines {{reviewLabel}}s ist eine Authentifizierung erforderlich.",
       "baseNotOnRemote": "Den Basis-Branch pushen, bevor ein {{reviewLabel}} erstellt wird.",
       "createdNotRefreshed": "{{titleLabel}} erstellt, aber Orca konnte ihn noch nicht aktualisieren.",

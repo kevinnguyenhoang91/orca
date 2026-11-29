@@ -3234,6 +3234,10 @@
       "searchBranches": "Поиск веток",
       "branchSearchFailed": "Не удалось выполнить поиск веток.",
       "noBranches": "Подходящих веток нет",
+      "repository": "Репозиторий",
+      "forkRepository": "Ваш форк",
+      "branchName": "Имя ветки",
+      "untrackedRepository": "Ни один remote не отслеживает {{repository}}, поэтому введите имя ветки.",
       "title": "Создать: {{reviewLabel}}",
       "titleLabel": "Заголовок",
       "descriptionLabel": "Описание",
@@ -4909,6 +4913,7 @@
       "loading": "Загрузка изменений…"
     },
     "prCreate": {
+      "baseRepositoryUnavailable": "Этот хост не может открыть {{reviewLabel}} в {{repository}}. Выберите другой репозиторий или обновите Orca на хосте.",
       "authRequired": "Прежде чем создать {{reviewLabel}}, пройдите аутентификацию.",
       "baseNotOnRemote": "Прежде чем создать {{reviewLabel}}, отправьте базовую ветку.",
       "createdNotRefreshed": "{{titleLabel}} создан, но Orca пока не удалось обновить его данные.",
