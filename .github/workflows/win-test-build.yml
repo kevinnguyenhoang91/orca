@@ -73,5 +73,6 @@ jobs:
         with:
           name: orca-win-unpacked
           path: dist/win-unpacked
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
