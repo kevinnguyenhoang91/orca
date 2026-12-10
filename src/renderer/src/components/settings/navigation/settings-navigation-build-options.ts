@@ -18,7 +18,7 @@ export type SettingsNavigationBuildOptions = {
   mobileEmulatorCreationEnabled: boolean
   showWorkspaceCardLayout: boolean
   worktreeCardStyleInSettings: boolean
-  /** Frozen cohort: only profiles from before the new default keep the Floating Workspace section. */
+  /** Desktop profiles only; web settings carry no cohort. */
   floatingWorkspaceInSettings: boolean
   /** From the keybinding snapshot, so Shortcuts search matches the listed rows. */
   floatingWorkspaceShortcutsActive: boolean

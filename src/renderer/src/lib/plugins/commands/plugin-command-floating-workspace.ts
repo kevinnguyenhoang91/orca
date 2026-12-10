@@ -16,7 +16,7 @@ export function isPluginCommandInactiveFloatingWorkspaceAlias(
   )
 }
 
-/** Disclosure follows the Settings cohort: existing profiles keep it even while the feature is off. */
+/** Disclosure follows Settings visibility: desktop profiles keep it even while the feature is off. */
 export function isPluginReplacedActionDisclosed(
   action: string,
   floatingWorkspaceInSettings: boolean

@@ -22,16 +22,16 @@ export function isFloatingWorkspaceKeybindingActionId(actionId: string): boolean
   return FLOATING_WORKSPACE_ACTION_ID_SET.has(actionId)
 }
 
-/** Existing profiles only; frozen per profile, so every Settings surface agrees for a whole visit. */
+/** Every desktop profile; the loader always stamps the cohort, web settings never carry it. */
 export function isFloatingWorkspaceInSettings(settings: FloatingWorkspaceCohortSettings): boolean {
-  return settings?.floatingWorkspaceInSettings === true
+  return typeof settings?.floatingWorkspaceInSettings === 'boolean'
 }
 
-/** Fail-closed: floating shortcuts are live only for the existing cohort with the feature on. */
+/** Fail-closed: floating shortcuts are live only on desktop with the feature on. */
 export function areFloatingWorkspaceShortcutsActive(
   settings: FloatingWorkspaceCohortSettings
 ): boolean {
-  return settings?.floatingWorkspaceInSettings === true && settings.floatingTerminalEnabled === true
+  return isFloatingWorkspaceInSettings(settings) && settings?.floatingTerminalEnabled === true
 }
 
 export function inactiveFloatingWorkspaceActionIds(active: boolean): readonly KeybindingActionId[] {
